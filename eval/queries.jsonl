@@ -1,0 +1,24 @@
+{"qid": "Q01", "query": "Load cell readings keep drifting at the press-fit station, press force NOK", "gold_pattern": "T01"}
+{"query": "Servo press ram shows following error and press-in force too high", "qid": "Q02", "gold_pattern": "T02"}
+{"qid": "Q03", "query": "Kraftsensor antwortet nicht, Zeitüberschreitung an der Einpressstation", "gold_pattern": "T03"}
+{"qid": "Q04", "query": "tightening spindle torque too low on several parts", "gold_pattern": "T04"}
+{"qid": "Q05", "query": "screws getting jammed in the feeder, sometimes no screw at all", "gold_pattern": "T05"}
+{"qid": "Q06", "query": "E2103", "gold_pattern": "T06"}
+{"qid": "Q07", "query": "after changeover the screwdriver gives torque NOK on every part", "gold_pattern": "T07"}
+{"qid": "Q08", "query": "lots of weld spatter and laser power low, cover glass looks dirty", "gold_pattern": "T08"}
+{"qid": "Q09", "query": "fiber laser over temperature and power drop", "gold_pattern": "T09"}
+{"qid": "Q10", "query": "laser generator froze after the last update", "gold_pattern": "T10"}
+{"qid": "Q11", "query": "Prüfadapter undicht, viele Pseudofehler", "gold_pattern": "T11"}
+{"qid": "Q12", "query": "pressure transducer offset causing good parts rejected at leak tester", "gold_pattern": "T12"}
+{"qid": "Q13", "query": "leakage detected, oil residue found in the pressure sensor port", "gold_pattern": "T13"}
+{"qid": "Q14", "query": "leak test failing even with a new seal, maybe the weld fixture is offset?", "gold_pattern": "T14"}
+{"qid": "Q15", "query": "optical inspection rejecting good parts, illumination looks dim", "gold_pattern": "T15"}
+{"qid": "Q16", "query": "camera image unscharf, mount seems loose", "gold_pattern": "T16"}
+{"qid": "Q17", "query": "vision sensor not responding, GigE link keeps dropping", "gold_pattern": "T17"}
+{"qid": "Q18", "query": "robot keeps dropping parts, suction cup cracked", "gold_pattern": "T18"}
+{"qid": "Q19", "query": "linear axis overheating with positioning error", "gold_pattern": "T19"}
+{"qid": "Q20", "query": "E6103 bus error on robot cell", "gold_pattern": "T20"}
+{"qid": "Q21", "query": "controller crashed, watchdog timeout, entire line stopped", "gold_pattern": "T21"}
+{"qid": "Q22", "query": "fieldbus communication loss across all stations, switch port errors", "gold_pattern": "T22"}
+{"qid": "Q23", "query": "end effector misses pick position after product changeover and parts fall", "gold_pattern": "T23"}
+{"qid": "Q24", "query": "screw not picked, vacuum at pick-up nozzle weak", "gold_pattern": "T24"}

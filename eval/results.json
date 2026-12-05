@@ -1,0 +1,782 @@
+{
+  "queries": {
+    "summary": {
+      "bm25": {
+        "Hit@1": 0.9166666666666666,
+        "Hit@3": 1.0,
+        "MRR": 0.951388888888889,
+        "Recall@5": 0.8055555555555557
+      },
+      "dense": {
+        "Hit@1": 0.9583333333333334,
+        "Hit@3": 1.0,
+        "MRR": 0.9791666666666666,
+        "Recall@5": 0.8888888888888888
+      },
+      "graph": {
+        "Hit@1": 0.875,
+        "Hit@3": 1.0,
+        "MRR": 0.9305555555555555,
+        "Recall@5": 0.9305555555555557
+      },
+      "hybrid": {
+        "Hit@1": 0.9583333333333334,
+        "Hit@3": 1.0,
+        "MRR": 0.9722222222222223,
+        "Recall@5": 0.9861111111111112
+      }
+    },
+    "per_query": [
+      {
+        "method": "bm25",
+        "qid": "Q01",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q02",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q03",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q04",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q05",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q06",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q07",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q08",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q09",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q10",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q11",
+        "first_correct_rank": 3
+      },
+      {
+        "method": "bm25",
+        "qid": "Q12",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q13",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q14",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q15",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q16",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q17",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q18",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q19",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q20",
+        "first_correct_rank": 2
+      },
+      {
+        "method": "bm25",
+        "qid": "Q21",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q22",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q23",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "Q24",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q01",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q02",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q03",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q04",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q05",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q06",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q07",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q08",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q09",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q10",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q11",
+        "first_correct_rank": 2
+      },
+      {
+        "method": "dense",
+        "qid": "Q12",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q13",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q14",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q15",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q16",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q17",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q18",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q19",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q20",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q21",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q22",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q23",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "Q24",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q01",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q02",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q03",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q04",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q05",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q06",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q07",
+        "first_correct_rank": 2
+      },
+      {
+        "method": "graph",
+        "qid": "Q08",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q09",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q10",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q11",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q12",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q13",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q14",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q15",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q16",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q17",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q18",
+        "first_correct_rank": 2
+      },
+      {
+        "method": "graph",
+        "qid": "Q19",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q20",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q21",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q22",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q23",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "Q24",
+        "first_correct_rank": 3
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q01",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q02",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q03",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q04",
+        "first_correct_rank": 3
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q05",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q06",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q07",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q08",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q09",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q10",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q11",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q12",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q13",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q14",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q15",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q16",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q17",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q18",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q19",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q20",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q21",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q22",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q23",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "Q24",
+        "first_correct_rank": 1
+      }
+    ]
+  },
+  "queries_hard": {
+    "summary": {
+      "bm25": {
+        "Hit@1": 0.75,
+        "Hit@3": 0.8333333333333334,
+        "MRR": 0.8184523809523809,
+        "Recall@5": 0.5222222222222223
+      },
+      "dense": {
+        "Hit@1": 0.8333333333333334,
+        "Hit@3": 0.9166666666666666,
+        "MRR": 0.8777777777777778,
+        "Recall@5": 0.6388888888888888
+      },
+      "graph": {
+        "Hit@1": 0.9166666666666666,
+        "Hit@3": 0.9166666666666666,
+        "MRR": 0.9375,
+        "Recall@5": 0.9500000000000001
+      },
+      "hybrid": {
+        "Hit@1": 0.9166666666666666,
+        "Hit@3": 0.9166666666666666,
+        "MRR": 0.9375,
+        "Recall@5": 0.9500000000000001
+      }
+    },
+    "per_query": [
+      {
+        "method": "bm25",
+        "qid": "H01",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "H02",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "H03",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "H04",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "H05",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "H06",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "H07",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "H08",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "H09",
+        "first_correct_rank": 4
+      },
+      {
+        "method": "bm25",
+        "qid": "H10",
+        "first_correct_rank": 14
+      },
+      {
+        "method": "bm25",
+        "qid": "H11",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "bm25",
+        "qid": "H12",
+        "first_correct_rank": 2
+      },
+      {
+        "method": "dense",
+        "qid": "H01",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "H02",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "H03",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "H04",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "H05",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "H06",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "H07",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "H08",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "H09",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "H10",
+        "first_correct_rank": 5
+      },
+      {
+        "method": "dense",
+        "qid": "H11",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "dense",
+        "qid": "H12",
+        "first_correct_rank": 3
+      },
+      {
+        "method": "graph",
+        "qid": "H01",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "H02",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "H03",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "H04",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "H05",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "H06",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "H07",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "H08",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "H09",
+        "first_correct_rank": 4
+      },
+      {
+        "method": "graph",
+        "qid": "H10",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "H11",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "graph",
+        "qid": "H12",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H01",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H02",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H03",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H04",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H05",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H06",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H07",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H08",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H09",
+        "first_correct_rank": 4
+      },
+      {
+        "method": "hybrid",
+        "qid": "H10",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H11",
+        "first_correct_rank": 1
+      },
+      {
+        "method": "hybrid",
+        "qid": "H12",
+        "first_correct_rank": 1
+      }
+    ]
+  }
+}

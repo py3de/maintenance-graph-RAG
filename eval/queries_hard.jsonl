@@ -1,0 +1,12 @@
+{"qid": "H01", "query": "Einpressstation: Kraft n.i.O. und Drift", "gold_pattern": ["T01"]}
+{"qid": "H02", "query": "Schraube verklemmt", "gold_pattern": ["T05"]}
+{"qid": "H03", "query": "Laserquelle Absturz", "gold_pattern": ["T10"]}
+{"qid": "H04", "query": "Kamera Verbindungsabbruch", "gold_pattern": ["T17"]}
+{"qid": "H05", "query": "Sauger: Teil fällt", "gold_pattern": ["T18", "T23"]}
+{"qid": "H06", "query": "Schutzglas verschmutzt, Schweißspritzer", "gold_pattern": ["T08"]}
+{"qid": "H07", "query": "Übertemperatur an der Servoachse", "gold_pattern": ["T19"]}
+{"qid": "H08", "query": "Schraubspindel Drehmoment zu niedrig", "gold_pattern": ["T04", "T07"]}
+{"qid": "H09", "query": "pseudo errors at the leak tester", "gold_pattern": ["T11", "T12"]}
+{"qid": "H10", "query": "parts leaking after they pass the welding station", "gold_pattern": ["T14"]}
+{"qid": "H11", "query": "Ringlicht gealtert, Pseudoausschuss", "gold_pattern": ["T15"]}
+{"qid": "H12", "query": "SPS Absturz, Linienstillstand", "gold_pattern": ["T21"]}
