@@ -1,0 +1,10 @@
+numpy
+scikit-learn
+networkx
+rank_bm25
+streamlit
+# Optional - better semantic search (downloads a ~120 MB multilingual model on first run):
+# sentence-transformers
+# Optional - LLM answers (pick one):
+# anthropic
+# openai
