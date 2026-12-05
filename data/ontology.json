@@ -1,0 +1,423 @@
+{
+  "_comment": "Maintenance ontology for a fictional fuel-injector assembly line. Each entity has a type and EN/DE surface forms (synonyms). Entity-type weights encode expert judgement of how discriminative a match is (SuSi-RAG style).",
+  "type_weights": {
+    "error_code": 3.0,
+    "component": 2.0,
+    "symptom": 1.5,
+    "cause": 1.5,
+    "station": 1.0,
+    "fault_type": 0.8
+  },
+  "entities": {
+    "station": {
+      "ST10": [
+        "ST10",
+        "press-fit station",
+        "press fit station",
+        "press station",
+        "Einpressstation"
+      ],
+      "ST20": [
+        "ST20",
+        "screwdriving station",
+        "screwing station",
+        "screw station",
+        "Schraubstation"
+      ],
+      "ST30": [
+        "ST30",
+        "laser welding station",
+        "laser welding",
+        "welding station",
+        "Laserschweißen",
+        "Schweißstation",
+        "weld fixture",
+        "weld seam",
+        "welding fixture"
+      ],
+      "ST40": [
+        "ST40",
+        "leak test station",
+        "leak tester",
+        "leak test",
+        "Dichtheitsprüfung",
+        "Dichtprüfstation"
+      ],
+      "ST50": [
+        "ST50",
+        "vision inspection",
+        "vision station",
+        "camera station",
+        "optical inspection",
+        "Kamerastation"
+      ],
+      "ST60": [
+        "ST60",
+        "handling robot",
+        "pick-and-place",
+        "pick and place",
+        "robot cell",
+        "Roboterzelle"
+      ],
+      "LINE": [
+        "whole line",
+        "line stop",
+        "entire line",
+        "Linienstillstand",
+        "all stations"
+      ]
+    },
+    "component": {
+      "press_cylinder": [
+        "press cylinder",
+        "servo press",
+        "press ram",
+        "Presszylinder"
+      ],
+      "force_sensor": [
+        "force sensor",
+        "load cell",
+        "force transducer",
+        "Kraftsensor",
+        "Kraftaufnehmer"
+      ],
+      "nutrunner": [
+        "nutrunner",
+        "screw spindle",
+        "EC spindle",
+        "tightening spindle",
+        "screwdriver",
+        "Schraubspindel",
+        "Schrauber"
+      ],
+      "screw_feeder": [
+        "screw feeder",
+        "feeder",
+        "screw supply",
+        "Schraubenzuführung",
+        "Zuführung"
+      ],
+      "laser_source": [
+        "laser source",
+        "fiber laser",
+        "laser generator",
+        "Laserquelle"
+      ],
+      "protective_glass": [
+        "protective glass",
+        "cover glass",
+        "protection window",
+        "Schutzglas"
+      ],
+      "pressure_sensor": [
+        "pressure sensor",
+        "pressure transducer",
+        "Drucksensor",
+        "Druckaufnehmer"
+      ],
+      "test_seal": [
+        "test seal",
+        "sealing adapter",
+        "seal",
+        "test adapter",
+        "O-ring",
+        "Dichtung",
+        "Prüfadapter"
+      ],
+      "camera": [
+        "camera",
+        "vision sensor",
+        "GigE camera",
+        "Kamera"
+      ],
+      "ring_light": [
+        "ring light",
+        "illumination",
+        "LED light",
+        "lighting",
+        "Beleuchtung",
+        "Ringlicht"
+      ],
+      "gripper": [
+        "gripper",
+        "vacuum gripper",
+        "suction cup",
+        "end effector",
+        "Greifer",
+        "Sauger"
+      ],
+      "servo_axis": [
+        "servo axis",
+        "axis drive",
+        "servo drive",
+        "linear axis",
+        "Servoachse",
+        "Achse"
+      ],
+      "plc": [
+        "PLC",
+        "controller",
+        "SPS",
+        "Steuerung"
+      ],
+      "profinet": [
+        "PROFINET",
+        "fieldbus",
+        "network switch",
+        "industrial network",
+        "Netzwerk"
+      ]
+    },
+    "fault_type": {
+      "sensor": [
+        "sensor fault",
+        "sensor error",
+        "measurement error",
+        "Sensorfehler"
+      ],
+      "communication": [
+        "communication fault",
+        "communication error",
+        "Kommunikationsfehler"
+      ],
+      "motion": [
+        "motion fault",
+        "motion error",
+        "drive fault",
+        "Bewegungsfehler"
+      ],
+      "mechanical": [
+        "mechanical fault",
+        "mechanical damage",
+        "mechanischer Defekt"
+      ],
+      "screw_handling": [
+        "screwing fault",
+        "screw handling",
+        "Schraubfehler"
+      ],
+      "software": [
+        "software fault",
+        "software error",
+        "Softwarefehler"
+      ],
+      "quality": [
+        "quality issue",
+        "quality problem",
+        "Qualitätsproblem"
+      ]
+    },
+    "symptom": {
+      "timeout": [
+        "timeout",
+        "time-out",
+        "no response",
+        "not responding",
+        "Zeitüberschreitung"
+      ],
+      "drift": [
+        "drift",
+        "drifting",
+        "offset",
+        "Drift"
+      ],
+      "force_nok": [
+        "force out of tolerance",
+        "press force NOK",
+        "press-in force too high",
+        "force NOK",
+        "Kraft n.i.O.",
+        "Einpresskraft"
+      ],
+      "torque_nok": [
+        "torque out of range",
+        "torque NOK",
+        "torque too low",
+        "torque too high",
+        "Drehmoment n.i.O.",
+        "Drehmoment"
+      ],
+      "screw_jam": [
+        "screw jam",
+        "screw stuck",
+        "jammed screw",
+        "jammed",
+        "Schraube verklemmt"
+      ],
+      "missing_screw": [
+        "missing screw",
+        "no screw",
+        "screw not picked",
+        "Schraube fehlt"
+      ],
+      "weld_spatter": [
+        "spatter",
+        "weld spatter",
+        "Schweißspritzer"
+      ],
+      "low_power": [
+        "low laser power",
+        "power drop",
+        "laser power low",
+        "Leistungsabfall"
+      ],
+      "leak_fail": [
+        "leak rate too high",
+        "leak test failed",
+        "leakage",
+        "Undichtigkeit",
+        "undicht",
+        "parts leaking",
+        "part leaking",
+        "housing leaking"
+      ],
+      "false_reject": [
+        "false reject",
+        "false rejects",
+        "pseudo error",
+        "good parts rejected",
+        "Pseudofehler",
+        "Pseudoausschuss"
+      ],
+      "blurry_image": [
+        "blurry image",
+        "out of focus",
+        "blurred",
+        "unscharf"
+      ],
+      "part_drop": [
+        "part dropped",
+        "parts dropped",
+        "lost part",
+        "dropping parts",
+        "Teil verloren",
+        "Teil fällt"
+      ],
+      "position_error": [
+        "position error",
+        "following error",
+        "positioning error",
+        "Schleppfehler",
+        "Positionsfehler"
+      ],
+      "overheating": [
+        "overheating",
+        "over temperature",
+        "overtemperature",
+        "too hot",
+        "Übertemperatur"
+      ],
+      "comm_loss": [
+        "connection lost",
+        "bus error",
+        "communication loss",
+        "lost connection",
+        "Verbindungsabbruch"
+      ],
+      "crash": [
+        "software crash",
+        "program stopped",
+        "freeze",
+        "froze",
+        "crashed",
+        "Absturz"
+      ]
+    },
+    "cause": {
+      "cable_damage": [
+        "damaged cable",
+        "cable break",
+        "broken cable",
+        "cable damage",
+        "Kabelbruch"
+      ],
+      "contamination": [
+        "contamination",
+        "contaminated",
+        "dirt",
+        "dirty",
+        "oil residue",
+        "Verschmutzung"
+      ],
+      "wear": [
+        "wear",
+        "worn",
+        "aged",
+        "end of life",
+        "Verschleiß"
+      ],
+      "calibration": [
+        "calibration",
+        "out of calibration",
+        "recalibrated",
+        "Kalibrierung"
+      ],
+      "vacuum_leak": [
+        "vacuum leak",
+        "vacuum loss",
+        "leaking hose",
+        "Vakuumverlust"
+      ],
+      "firmware": [
+        "firmware",
+        "firmware update",
+        "software update",
+        "Firmware"
+      ],
+      "loose_connector": [
+        "loose connector",
+        "connector loose",
+        "plug loose",
+        "Stecker locker"
+      ],
+      "cooling": [
+        "cooling",
+        "coolant",
+        "chiller",
+        "Kühlung",
+        "Kühlmittel"
+      ],
+      "misalignment": [
+        "misalignment",
+        "misaligned",
+        "fixture offset",
+        "Fehlausrichtung",
+        "verstellt"
+      ],
+      "wrong_parameter": [
+        "wrong parameter",
+        "wrong program",
+        "parameter set",
+        "Parametersatz",
+        "falsches Programm"
+      ]
+    }
+  },
+  "structure": {
+    "_comment": "Static plant topology edges: component -> station it belongs to.",
+    "component_station": {
+      "press_cylinder": "ST10",
+      "force_sensor": "ST10",
+      "nutrunner": "ST20",
+      "screw_feeder": "ST20",
+      "laser_source": "ST30",
+      "protective_glass": "ST30",
+      "pressure_sensor": "ST40",
+      "test_seal": "ST40",
+      "camera": "ST50",
+      "ring_light": "ST50",
+      "gripper": "ST60",
+      "servo_axis": "ST60",
+      "plc": "LINE",
+      "profinet": "LINE"
+    },
+    "upstream": {
+      "_comment": "Process flow: station -> upstream station. Used for causal-chain expansion.",
+      "ST20": "ST10",
+      "ST30": "ST20",
+      "ST40": "ST30",
+      "ST50": "ST40",
+      "ST60": "ST50"
+    }
+  }
+}
