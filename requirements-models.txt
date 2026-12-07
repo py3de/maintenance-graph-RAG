@@ -1,0 +1,4 @@
+# Embedding models and cross-encoder rerankers via ONNX (no PyTorch needed).
+# Models download on first use: multilingual-e5-large ~2.2 GB, jina-embeddings-v3 ~2.3 GB,
+# bge-reranker-v2-m3-int8 ~0.6 GB, multilingual MiniLM ~0.2 GB.
+fastembed>=0.5
