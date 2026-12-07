@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Unit and pipeline tests
+        run: pytest -q
+      - name: Quality gate (offline baseline)
+        run: python -m eval.evaluate --check eval/baseline.json --tolerance 0.02 | tee baseline.log
+      - name: Qdrant parity check
+        run: python -m eval.evaluate --preset qdrant-offline --check eval/baseline.json --tolerance 0.02 | tee qdrant.log
+      - name: Job summary
+        if: always()
+        run: |
+          echo '### Retrieval benchmark (offline baseline)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat baseline.log >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

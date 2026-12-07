@@ -1,0 +1,17 @@
+{
+  "config": "Default (config.yaml): dense tfidf-char(3-5) @ memory, bm25 BM25Retriever",
+  "hybrid": {
+    "queries": {
+      "Hit@1": 0.9583,
+      "Hit@3": 1.0,
+      "MRR": 0.9722,
+      "Recall@5": 0.9861
+    },
+    "queries_hard": {
+      "Hit@1": 0.9167,
+      "Hit@3": 0.9167,
+      "MRR": 0.9375,
+      "Recall@5": 0.95
+    }
+  }
+}

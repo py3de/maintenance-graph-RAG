@@ -1,27 +1,19 @@
 """Three complementary retrievers + Reciprocal Rank Fusion.
 
 BM25    - exact keywords, error codes
-Dense   - semantic similarity (multilingual embeddings if available, TF-IDF fallback)
+Dense   - semantic similarity (char TF-IDF, LSA, or real multilingual embeddings; see config.yaml)
 Graph   - ontology entities + plant topology (synonyms, German/English, causal chains)
 """
 from __future__ import annotations
 
-import os
-import re
 from dataclasses import dataclass
 
 import numpy as np
 from rank_bm25 import BM25Okapi
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.preprocessing import normalize
 
 from .kg import MaintenanceKG
-
-TOKEN_RE = re.compile(r"[\wäöüÄÖÜß]+", re.UNICODE)
-
-
-def tokenize(text: str) -> list[str]:
-    return [t.lower() for t in TOKEN_RE.findall(text)]
+from .reranker import rerank_hits
+from .vectorstore import tokenize
 
 
 @dataclass
@@ -43,41 +35,47 @@ class BM25Retriever:
         return [Hit(self.ids[i], float(scores[i])) for i in order if scores[i] > 0]
 
 
-class DenseRetriever:
-    """Embedding search. Uses sentence-transformers (multilingual-e5) when installed and
-    the model can be downloaded; otherwise falls back to character n-gram TF-IDF, which
-    still captures morphology (e.g. 'drifting' ~ 'drift') without any downloads."""
+class VectorRetriever:
+    """Embedding search through a vector store (in-memory or Qdrant)."""
 
     name = "dense"
 
-    def __init__(self, ids: list[str], texts: list[str], model_name: str | None = None):
+    def __init__(self, ids: list[str], texts: list[str], embedder, store, payloads=None, sparse=None):
         self.ids = ids
-        self.backend = "tfidf-char"
-        model_name = model_name or os.getenv("EMBED_MODEL", "intfloat/multilingual-e5-small")
-        if os.getenv("USE_TFIDF", "0") != "1":
-            try:
-                from sentence_transformers import SentenceTransformer
-
-                self.model = SentenceTransformer(model_name)
-                self.matrix = self.model.encode(["passage: " + t for t in texts], normalize_embeddings=True)
-                self.backend = f"st:{model_name}"
-                return
-            except Exception:
-                pass
-        self.vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True, lowercase=True)
-        self.matrix = normalize(self.vec.fit_transform(texts))
-
-    def _embed_query(self, query: str):
-        if self.backend.startswith("st:"):
-            return self.model.encode(["query: " + query], normalize_embeddings=True)
-        return normalize(self.vec.transform([query]))
+        self.embedder = embedder.fit(texts)
+        self.store = store
+        self.store.add(ids, embedder.embed_documents(texts), payloads=payloads, sparse=sparse)
+        self.backend = f"{embedder.name} @ {store.backend}"
 
     def search(self, query: str, k: int = 10) -> list[Hit]:
-        q = self._embed_query(query)
-        sims = self.matrix @ q.T
-        sims = np.asarray(sims.toarray() if hasattr(sims, "toarray") else sims).ravel()
-        order = np.argsort(-sims)[:k]
-        return [Hit(self.ids[i], float(sims[i])) for i in order if sims[i] > 0]
+        return [Hit(d, s) for d, s in self.store.search_dense(self.embedder.embed_query(query), k) if s > 0]
+
+
+class QdrantSparseRetriever:
+    """BM25 as sparse vectors inside Qdrant (IDF computed by Qdrant)."""
+
+    name = "bm25"
+
+    def __init__(self, store, encoder):
+        self.store, self.encoder = store, encoder
+
+    def search(self, query: str, k: int = 10) -> list[Hit]:
+        idx, val = self.encoder.encode_query(query)
+        return [Hit(d, s) for d, s in self.store.search_sparse(idx, val, k) if s > 0]
+
+
+class QdrantHybridRetriever:
+    """Qdrant's own dense + sparse fusion (RRF inside the database), without the graph.
+    Useful as a comparison point for the graph-aware HybridRetriever."""
+
+    name = "qdrant_hybrid"
+
+    def __init__(self, store, embedder, encoder, depth: int = 30):
+        self.store, self.embedder, self.encoder, self.depth = store, embedder, encoder, depth
+
+    def search(self, query: str, k: int = 10) -> list[Hit]:
+        idx, val = self.encoder.encode_query(query)
+        return [Hit(d, s) for d, s in self.store.search_hybrid(self.embedder.embed_query(query), idx, val, k, self.depth)]
 
 
 class GraphRetriever:
@@ -128,3 +126,16 @@ class HybridRetriever:
                     fused[h.doc_id] += self.graph_beta * h.score
         out = [Hit(d, s) for d, s in sorted(fused.items(), key=lambda x: -x[1])[:k]]
         return (out, parts) if return_parts else out
+
+
+class RerankedRetriever:
+    """Second stage: a cross-encoder re-scores the top-N candidates of a first-stage retriever."""
+
+    def __init__(self, base, reranker, texts: dict[str, str], top_n: int = 20, blend: float = 0.0):
+        self.base, self.reranker, self.texts = base, reranker, texts
+        self.top_n, self.blend = top_n, blend
+        self.name = base.name
+
+    def search(self, query: str, k: int = 10) -> list[Hit]:
+        hits = self.base.search(query, max(k, self.top_n))
+        return rerank_hits(hits, self.texts, query, self.reranker, self.top_n, self.blend)[:k]

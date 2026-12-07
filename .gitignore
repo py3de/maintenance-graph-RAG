@@ -1,9 +1,23 @@
-﻿__pycache__/
+# Python
+__pycache__/
 *.py[cod]
 .venv/
 venv/
+*.egg-info/
+
+# Secrets and local settings
 .env
+.env.*
 .streamlit/secrets.toml
+
+# Runtime data
 data/feedback.jsonl
+
+# Editors / OS
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db
+eval/ablation.json
+.pytest_cache/
+.qdrant/

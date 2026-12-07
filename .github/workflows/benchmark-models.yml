@@ -1,0 +1,47 @@
+name: Model benchmark
+
+# Downloads real embedding and reranker models, runs the full ablation and
+# publishes the table in the job summary. Run it by hand (Actions tab -> Run workflow)
+# or let it run weekly.
+on:
+  workflow_dispatch:
+    inputs:
+      presets:
+        description: "Space-separated presets (empty = all ablation presets)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "17 3 * * 1"
+
+jobs:
+  ablation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FASTEMBED_CACHE_PATH: /home/runner/.cache/fastembed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Cache models
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/fastembed
+          key: fastembed-${{ hashFiles('config.yaml') }}
+          restore-keys: fastembed-
+      - name: Install
+        run: pip install -r requirements.txt -r requirements-models.txt
+      - name: Run ablation
+        run: python -m eval.ablation ${{ github.event.inputs.presets }}
+      - name: Publish table
+        if: always()
+        run: cat eval/ablation.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ablation-results
+          path: |
+            eval/ablation.md
+            eval/ablation.json
