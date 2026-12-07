@@ -28,6 +28,20 @@ reranker:
   top_n: 20                 # rerank this many fused candidates
   blend: 0.0                # 0 = pure reranker order; 0.5 = mix reranker and fused scores
 
+graph:
+  ontology: full            # full | canonical  (canonical = hand-written synonyms removed)
+  extractor: {backend: none}  # none | gliner {model, threshold} | precomputed {path, threshold}
+  link_table: null          # precomputed span -> entity similarities (e.g. from multilingual-e5)
+  link_embedder: null       # live linking, e.g. {backend: fastembed, model: intfloat/multilingual-e5-large}
+  link_threshold: 0.85      # minimum similarity for a span to link to an entity
+  min_candidate_score: 0.0
+  mode: reviewed            # reviewed: only approved candidates change the graph | auto: accept all
+  queue_for_review: true    # write new candidates to review_path
+  use_approved: true
+  review_path: data/graph_review.jsonl
+  relations: rules          # rules | llm (needs an API key or Ollama; cached in llm_cache)
+  llm_cache: data/extractions/relations_llm.json
+
 # Presets override the values above. "ablation: true" puts a preset in the ablation table.
 presets:
   baseline:
