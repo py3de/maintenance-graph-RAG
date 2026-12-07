@@ -1,5 +1,7 @@
 # Maintenance Graph RAG — hybrid retrieval for manufacturing
 
+![CI](https://github.com/py3de/maintenance-graph-RAG/actions/workflows/ci.yml/badge.svg)
+
 A working retrieval-augmented generation (RAG) system for **equipment maintenance on a production line**.
 A technician describes a fault in English or German; the system finds similar past incidents and manual
 entries, then answers with the most likely root cause and fix, **citing its sources**.
@@ -68,12 +70,51 @@ the standard set, so one pipeline covers both cases.
 these same 36 questions, so treat the numbers as a demonstration, not a benchmark. On real data, tune on a
 separate validation set.
 
+## Retrieval upgrade: Qdrant, real embeddings, reranker, CI
+
+Everything is configured in `config.yaml`; **presets** switch whole setups, so each step can be measured.
+
+- **Vector database:** Qdrant (in-process, a local folder, or a server) with a named dense vector and a
+  sparse BM25 vector per document. Qdrant applies IDF itself (`Modifier.IDF`), so the index stays correct
+  when documents are added. Qdrant's own dense + sparse fusion is available as the `qdrant_hybrid` retriever.
+- **Embeddings** (via FastEmbed/ONNX, no PyTorch): multilingual-e5-large, jina-embeddings-v3,
+  multilingual MiniLM; any SentenceTransformer model; or offline TF-IDF / LSA.
+- **Two-stage retrieval:** a cross-encoder (`bge-reranker-v2-m3`) re-scores the top-20 fused candidates,
+  optionally blended with the fused score so the knowledge graph's signal is not thrown away.
+- **Ablation** (`python -m eval.ablation`): every preset, both question sets, p95 latency and index time.
+- **CI** (GitHub Actions): unit tests, a quality gate that fails the build if hybrid Hit@1, Hit@3, MRR or
+  Recall@5 drops more than 0.02 below `eval/baseline.json`, and a Qdrant parity check. A second workflow
+  (`Model benchmark`, run by hand or weekly) downloads the real models and posts the full ablation table.
+
+### Ablation (offline presets)
+
+| Configuration | Std Hit@1 | Std R@5 | Hard Hit@1 | Hard MRR | Hard R@5 | p95 ms |
+|---|---|---|---|---|---|---|
+| Baseline: BM25 + char TF-IDF + graph | 0.958 | 0.986 | 0.917 | 0.938 | **0.950** | 3 |
+| without graph bonus (plain RRF) | 0.958 | 0.903 | 0.917 | 0.958 | 0.783 | 3 |
+| without knowledge graph | 0.875 | 0.847 | 0.833 | 0.873 | 0.567 | 3 |
+| Qdrant (local): sparse BM25 + LSA dense + graph | 0.958 | 0.986 | 0.917 | 0.938 | **0.950** | 4 |
+
+- The knowledge graph is the biggest lever on hard questions: Recall@5 0.567 → 0.950.
+- The graph bonus trades a little ranking precision (hard MRR 0.958 → 0.938) for much higher recall.
+- Moving to Qdrant keeps quality identical (parity), the precondition for swapping in real embeddings.
+
+**Real embedding models** (measured in the browser with Transformers.js, see `eval/ablation_browser.md`):
+on hard questions, multilingual-e5 lifts dense-only Hit@1 from 0.833 to 0.917 and MRR from 0.878 to 0.958,
+but the hybrid stays at Recall@5 0.950 because the knowledge graph already covers those cases. e5-small
+matches e5-base at a fifth of the query time. **Reranker:** bge-reranker-v2-m3 blended 50/50 with the fused score gives Hit@1 and MRR of 1.000 on both
+sets and the best hard-set Recall@5 so far (0.983). Used on its own it lowers hard-set recall to 0.889,
+because it overrides links only the knowledge graph found; blending keeps both. Browser latency was high
+(~54 s per question on 4 CPU threads); the Python numbers come from `python -m eval.ablation` or the
+*Model benchmark* workflow.
+
 ## Run it
 
 ```bash
 pip install -r requirements.txt
 python data/generate_data.py          # (re)creates incidents + manuals
-python -m eval.evaluate               # benchmark
+python -m eval.evaluate               # benchmark (add --preset NAME for any preset)
+pytest -q                             # tests
 python ask.py "Schraube verklemmt"    # CLI
 streamlit run app.py                  # web UI
 ```
@@ -93,8 +134,23 @@ export ANTHROPIC_API_KEY=...           # or OPENAI_API_KEY=...
 export LLM_PROVIDER=ollama LLM_MODEL=llama3.1   # fully local, data never leaves the machine
 ```
 
-**Better embeddings** (optional): `pip install sentence-transformers` — the dense retriever then uses
-`intfloat/multilingual-e5-small` automatically. Set `USE_TFIDF=1` to force the offline fallback.
+**Real embeddings and reranker** (optional, models download on first use):
+
+```bash
+pip install -r requirements-models.txt
+python -m eval.evaluate --preset e5-hybrid-rerank
+python -m eval.ablation                     # all presets -> eval/ablation.md
+```
+
+**Qdrant server** instead of in-process (optional):
+
+```bash
+docker run -p 6333:6333 qdrant/qdrant
+RAG_VECTOR_STORE__LOCATION=http://localhost:6333 python -m eval.evaluate --preset e5-hybrid
+```
+
+Any setting can be overridden the same way: `RAG_<SECTION>__<KEY>=value` (e.g. `RAG_FUSION__GRAPH_BETA=0`).
+On Windows PowerShell: `$env:RAG_FUSION__GRAPH_BETA="0"`.
 
 ## Project layout
 
@@ -104,10 +160,17 @@ data/generate_data.py     synthetic incident + manual generator
 data/incidents.jsonl      72 maintenance tickets
 data/manuals/*.md         troubleshooting manuals (chunked per table row)
 src/kg.py                 ontology, entity extraction, knowledge graph, graph scoring
-src/retrievers.py         BM25, dense, graph, hybrid (RRF + graph bonus)
+src/retrievers.py         BM25, dense, graph, hybrid (RRF + graph bonus), Qdrant, reranked
+src/config.py             config.yaml + presets + RAG_* environment overrides
+src/embeddings.py         TF-IDF, LSA, FastEmbed and SentenceTransformer embedders
+src/vectorstore.py        in-memory store, Qdrant store, BM25 sparse encoder
+src/reranker.py           cross-encoder rerankers and score blending
 src/llm.py                prompt, providers, extractive fallback
 src/pipeline.py           MaintenanceRAG: load → index → retrieve → answer
-eval/                     labelled queries (standard + hard) and evaluation script
+eval/                     labelled queries, evaluate.py (quality gate), ablation.py, baseline.json
+tests/                    unit and pipeline tests (pytest)
+.github/workflows/        CI and the model benchmark workflow
+config.yaml               retrieval settings and presets
 ask.py / app.py           CLI and Streamlit UI
 src/dashboard.py          builds the dashboard from web/ + current data
 web/                      dashboard template and JavaScript retrieval engine
@@ -125,8 +188,7 @@ dashboard.html            standalone build of the dashboard
 
 - **LLM-assisted ontology building:** extract candidate entities with an LLM, have an expert approve them
   (semi-automatic KG construction instead of hand-written synonyms).
-- **Cross-encoder reranking** (e.g. `bge-reranker`) on the top-20 fused results.
-- **Vector database** (Qdrant, pgvector) and **Neo4j** for the graph once data grows past a few thousand docs.
+- **Neo4j** for the graph and learned entity extraction (GLiNER) once data grows past a few thousand docs.
 - **RAGAS** metrics for answer faithfulness, not just retrieval.
 - **Close the feedback loop:** turn 👎 answers into new synonyms / corrected links in the ontology.
 - **Time-aware retrieval:** weight recent incidents higher; detect recurring faults per station.
