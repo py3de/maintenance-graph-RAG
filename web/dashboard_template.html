@@ -55,12 +55,16 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--y);outline-offset:2
 .seg button{border:0;background:transparent;padding:8px 14px;font-size:14px;min-height:40px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 @media(max-width:700px){.seg{margin-left:0}}
+.live[aria-pressed=true]{background:var(--y);color:var(--yk);border-color:var(--ink);font-weight:600}
+.live[disabled]{opacity:.7;cursor:progress}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap con">
   <form class="qbar" id="qf"><label for="q" style="position:absolute;left:-9999px">Fault description</label>
     <input id="q" autocomplete="off" placeholder="Describe the fault, in English or German"><button>Ask</button></form>
   <div class="row"><span class="mute" style="font-size:14px">Try</span><span class="row" id="ex"></span>
     <div class="seg" id="seg" role="group" aria-label="Retriever"></div></div>
+  <div class="row"><button class="chip live" id="live" type="button" aria-pressed="false">Live model: off</button>
+    <span class="mute" id="lives" style="font-size:14px">Vector search uses character n-grams. Switch on to load multilingual-e5-small (about 120 MB, once) and search with real embeddings.</span></div>
 </div></section>
 
 <style>
@@ -141,6 +145,24 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--y);outline-offset:2
     <div class="seg" id="set" role="group" aria-label="Question set" style="margin:0"></div></div>
   <div class="bmg"><div class="mets" id="mets"></div>
     <div class="hm"><div class="mute" style="font-size:13px;margin-bottom:6px">Rank of the first correct ticket per question. Click a row to run it.</div><table id="hm"></table></div></div>
+</div></section>
+
+<style>
+.rs h2{max-width:24ch}.rsh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;margin-bottom:22px}
+.rcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.rc{border-top:2px solid var(--ink);padding-top:10px}.rc h4{margin:0 0 10px;font-size:15px;line-height:1.3}
+.rb{margin:0 0 10px}.rb .l{display:flex;justify-content:space-between;gap:10px;font-size:14px;line-height:1.3}
+.rb .l .num{font-weight:600}.rb .tr{height:14px;background:var(--con2);margin-top:4px}
+.rb .tr i{display:block;height:100%;width:0;background:var(--g2);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.rb.best .tr i{background:var(--y);outline:1px solid var(--ink)}.rb.best .l span:first-child{font-weight:600}
+.rsrc{font-size:13px;margin-top:14px}
+@media(max-width:900px){.rcs{grid-template-columns:1fr}}@media(max-width:520px){.rsh{grid-template-columns:1fr}}
+</style>
+<section class="band rs" id="results"><div class="wrap">
+  <div class="rsh"><div><h2 id="rst">Model results</h2><p class="mute" style="margin:8px 0 0;max-width:70ch" id="rss"></p></div>
+    <div class="seg" id="phs" role="group" aria-label="Phase" style="margin:0"></div></div>
+  <div class="rcs" id="rcs"></div>
+  <p class="mute rsrc" id="rsrc"></p>
 </div></section>
 
 <style>
@@ -232,10 +254,12 @@ function draw(){
 }
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
-function run(q){
-  $('#q').value=q;last={q,res:en.search(q,method,6)};const r=last.res;
+async function run(q){
+  $('#q').value=q;
+  if(L.on&&!L.qV.has(q)){try{L.qV.set(q,await L.embed(['query: '+q]).then(v=>v[0]));}catch(e){}}
+  last={q,res:en.search(q,method,6)};const r=last.res;
   const ents=[...r.qe.values()];
-  animatePipe([`“${q.length>26?q.slice(0,25)+'…':q}”`,`${ents.filter(e=>!e.via).length} found, ${ents.filter(e=>e.via).length} inferred`,`${r.parts.bm25.length} candidates`,`${r.parts.dense.length} candidates`,`${r.parts.graph.length} candidates`,`${MN[method]}: ${r.hits.length} sources`]);
+  animatePipe([`“${q.length>26?q.slice(0,25)+'…':q}”`,`${ents.filter(e=>!e.via).length} found, ${ents.filter(e=>e.via).length} inferred`,`${r.parts.bm25.length} candidates`,`${r.parts.dense.length} candidates${L.on?' (e5)':''}`,`${r.parts.graph.length} candidates`,`${MN[method]}: ${r.hits.length} sources`]);
   $('#ents').innerHTML=ents.map(e=>`<span class="ent fade"><i>${e.via==='upstream'?'upstream':e.via?'inferred':e.t.replace('_',' ')}</i> ${esc(en.label(e.t,e.k))}</span>`).join('')||'<span class="mute" style="font-size:14px">No ontology entities found; keyword and vector search still run.</span>';
   $('#dmeta').textContent=`${en.stats.nodes} nodes, ${en.stats.edges} edges`;
   draw();renderAnswer();renderSources();
@@ -248,8 +272,12 @@ function renderAnswer(){
     <span class="lab">Recommended action</span><p style="font-size:17px">${esc(a.fix)}</p>`;
     if(a.others.length)h+=`<div class="oth"><span class="lab">Also check</span>${a.others.map(x=>`<div><b>${esc(x.cause)}</b>: ${esc(x.fix)} ${cites(x.ids)}</div>`).join('')}</div>`;
     if(a.manual)h+=`<div class="oth"><span class="lab">Manual</span>${esc(a.manual.title)} ${cites([a.manual.id])}</div>`;}
+  const dg=en.diagnose(last.q,3);
+  if(dg.causes.length){const mx=Math.max(...dg.causes.map(c=>c.score));
+    h+=`<div class="oth"><span class="lab">Causal chain (knowledge graph): ${esc(dg.symptoms.slice(0,2).join(', '))} → cause</span>${dg.causes.map(c=>`<div class="rb"><div class="l"><span>${esc(c.label)}${c.origin.length?' · originates at '+esc(c.origin.join(', ')):''}</span><span class="num">${c.tickets.length} tickets</span></div><div class="tr"><i data-w="${(c.score/mx*100).toFixed(1)}"></i></div></div>`).join('')}</div>`;}
   h+=`<p class="mute" style="font-size:13px;margin:14px 0 0">Extractive answer built from the retrieved tickets. In the Python project an LLM (Claude, OpenAI or Ollama) can write it instead, with the same citations.</p>`;
   $('#ans').innerHTML=`<div class="fade">${h}</div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#ans .tr i').forEach(i=>i.style.width=i.dataset.w+'%')));
 }
 $('#ans').onclick=e=>{const b=e.target.closest('.cite');if(!b)return;const row=document.querySelector(`.sr[data-id="${CSS.escape(b.dataset.c)}"]`);if(row){row.scrollIntoView({behavior:'smooth',block:'center'});row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1400);}};
 function renderSources(){
@@ -307,7 +335,51 @@ $('#load').onclick=()=>{try{const rows=$('#own').value.trim().split('\n').filter
   $('#lmsg').textContent=`Indexed ${docs.length} tickets. Benchmark questions refer to the sample data, so its scores no longer apply.`;
   renderKpis();renderData();run($('#q').value||EX[0]);}catch(err){$('#lmsg').textContent='Could not read that: '+err.message;}};
 
-renderKpis();renderBench();renderData();run(EX[0]);
+// ---- live model mode: real multilingual embeddings in the browser (Transformers.js) ----
+const L={on:false,docV:null,qV:new Map(),embed:null};
+const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s;};
+$('#live').onclick=async()=>{const b=$('#live'),st=$('#lives');
+  if(L.on){L.on=false;delete D.denseFn;b.setAttribute('aria-pressed','false');b.textContent='Live model: off';
+    st.textContent='Back to character n-gram vector search.';evalCache={};renderKpis();renderBench();run($('#q').value||EX[0]);return;}
+  b.disabled=true;b.textContent='Loading…';
+  try{
+    if(!L.docV){
+      st.textContent='Loading Transformers.js…';
+      const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/+esm');
+      st.textContent='Downloading multilingual-e5-small (about 120 MB, cached after the first time)…';
+      const ex=await T.pipeline('feature-extraction','Xenova/multilingual-e5-small',{dtype:'q8',device:'wasm'});
+      L.embed=async arr=>(await ex(arr,{pooling:'mean',normalize:true})).tolist();
+      const docs=D.docs.map(d=>'passage: '+d.text),v=[];
+      for(let i=0;i<docs.length;i+=16){st.textContent=`Embedding documents ${i}/${docs.length}…`;v.push(...await L.embed(docs.slice(i,i+16)));}
+      L.docV=v;const qs=[...D.queries,...D.hard].map(x=>x.query);
+      for(let i=0;i<qs.length;i+=12){st.textContent=`Embedding benchmark questions ${i}/${qs.length}…`;const e=await L.embed(qs.slice(i,i+12).map(t=>'query: '+t));qs.slice(i,i+12).forEach((t,j)=>L.qV.set(t,e[j]));}
+    }
+    D.denseFn=q=>{const v=L.qV.get(q);return v?L.docV.map(d=>dot(d,v)):D.docs.map(()=>0);};
+    L.on=true;b.setAttribute('aria-pressed','true');b.textContent='Live model: e5-small';
+    st.textContent='Vector search now uses multilingual-e5-small, running in your browser. Benchmark and figures below use it too.';
+    evalCache={};renderKpis();renderBench();await run($('#q').value||EX[0]);
+  }catch(err){b.textContent='Live model: off';
+    st.textContent='The model could not be downloaded. The published page blocks model downloads, and live mode also needs an internet connection: open dashboard.html from the project folder in your browser.';}
+  b.disabled=false;
+};
+
+// ---- model results per phase (eval/results_summary.json) ----
+const PH=(D.results&&D.results.phases)||[];let curPh=PH.length?PH[PH.length-1].id:null;
+function renderResults(){
+  if(!PH.length){$('#results').style.display='none';return;}
+  const p=PH.find(x=>x.id===curPh)||PH[0];
+  $('#rst').textContent=p.finding;
+  $('#rss').textContent=`Phase ${p.phase}: ${p.title}. Highlighted bars are the best setup in each chart.`;
+  $('#rcs').innerHTML=p.charts.map(c=>{const mx=Math.max(...c.bars.map(b=>b.value),1e-9);
+    return `<div class="rc"><h4>${esc(c.title)}</h4>${c.bars.map(b=>`<div class="rb ${b.best?'best':''}"><div class="l"><span>${esc(b.label)}${b.note?' · '+esc(b.note):''}</span><span class="num">${b.value.toFixed(3)}</span></div><div class="tr"><i data-w="${(b.value/Math.max(mx,1)*100).toFixed(1)}"></i></div></div>`).join('')}</div>`;}).join('');
+  $('#rsrc').textContent=`Source: ${p.source}. Measured on the synthetic dataset; see the README for caveats.`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#rcs .tr i').forEach(i=>i.style.width=i.dataset.w+'%')));
+}
+$('#phs').innerHTML=PH.map(p=>`<button type="button" data-p="${esc(p.id)}" aria-pressed="${p.id===curPh}">${esc(p.title)}</button>`).join('');
+$('#phs').onclick=e=>{const b=e.target.closest('button');if(!b)return;curPh=b.dataset.p;[...$('#phs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderResults();};
+{const ro2=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){renderResults();ro2.disconnect();}}));ro2.observe($('#results'));}
+
+renderKpis();renderBench();renderData();renderResults();run(EX[0]);
 }
 </script>
 </body>

@@ -52,7 +52,7 @@ function makeEngine(D){
   const W={bm25:1,dense:1,graph:1.5}, BETA=.12, RK=60;
   function search(q,method='hybrid',k=6){
     const qe=expand(extract(q));
-    const parts={bm25:rank(bm25(q),30),dense:rank(dense(q),30),graph:rank(docs.map(d=>gscore(qe,d.id)),30)};
+    const parts={bm25:rank(bm25(q),30),dense:rank((D.denseFn||dense)(q),30),graph:rank(docs.map(d=>gscore(qe,d.id)),30)};
     let hits;const contrib={};
     if(method!=='hybrid')hits=parts[method].slice(0,k).map(([id,s])=>({id,score:s}));
     else{const f=new Map();
@@ -78,6 +78,21 @@ function makeEngine(D){
     return {res,per};}
   let nodes=0,edges=0;{const ent=new Set();for(const f of Object.values(docEnts))for(const k of f.keys()){ent.add(k);edges++;}
     Object.entries(CS).forEach(([c,s])=>{ent.add('component:'+c);ent.add('station:'+s);edges++;});Object.entries(UP).forEach(([a,b])=>{ent.add('station:'+a);ent.add('station:'+b);edges++;});nodes=ent.size+N;}
-  return {extract,expand,search,answer,evaluate,label,docEnts,CS,UP,E,stats:{nodes,edges}};
+  // Knowledge graph 2.0: multi-hop diagnosis over tickets (symptom -> causes -> fixes), as in src/relations.py
+  function diagnose(q,k=3){const qe=expand(extract(q));const ents=[...qe.values()];
+    let sym=ents.filter(e=>e.t==='symptom').map(e=>e.k);const comp=new Set(ents.filter(e=>e.t==='component').map(e=>e.k));
+    const st=new Set(ents.filter(e=>e.t==='station'&&!e.via).map(e=>e.k));
+    const inc=docs.filter(d=>d.type==='incident');const has=(d,t,k)=>docEnts[d.id].has(t+':'+k);
+    const near=d=>[...comp].some(c=>has(d,'component',c))||[...st].some(s=>has(d,'station',s));
+    if(!sym.length){const pool=inc.filter(near);sym=[...new Set(pool.flatMap(d=>[...docEnts[d.id].values()].filter(e=>e.t==='symptom').map(e=>e.k)))];}
+    const agg=new Map();
+    for(const d of inc){if(!sym.some(s=>has(d,'symptom',s)))continue;const cs=[...docEnts[d.id].values()].filter(e=>e.t==='cause');
+      for(const c of cs){const a=agg.get(c.k)||{score:0,tickets:[],fixes:new Map(),origin:new Set()};a.score+=(near(d)?2:1)/cs.length;a.tickets.push(d.id);
+        a.fixes.set(d.fix,(a.fixes.get(d.fix)||0)+1);
+        const ds=new Set([...docEnts[d.id].values()].filter(e=>e.t==='station').map(e=>e.k));
+        for(const m of (d.fix||'').matchAll(/\bST\d0\b/g))if(ds.size>1)a.origin.add(m[0]);agg.set(c.k,a);}}
+    return {symptoms:sym.map(s=>label('symptom',s)),causes:[...agg].sort((a,b)=>b[1].score-a[1].score).slice(0,k).map(([key,a])=>({key,label:label('cause',key),score:a.score,tickets:a.tickets,
+      fix:[...a.fixes].sort((x,y)=>y[1]-x[1])[0][0],origin:[...a.origin]}))};}
+  return {extract,expand,search,answer,diagnose,evaluate,label,docEnts,CS,UP,E,stats:{nodes,edges}};
 }
 if(typeof module!=='undefined')module.exports=makeEngine;
