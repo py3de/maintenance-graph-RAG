@@ -21,3 +21,5 @@ Thumbs.db
 eval/ablation.json
 .pytest_cache/
 .qdrant/
+data/graph_review.jsonl
+eval/kg_experiment.json
