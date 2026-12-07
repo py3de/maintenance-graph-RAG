@@ -1,0 +1,474 @@
+{
+"station|press station": [
+"ST10",
+0.808
+],
+"station|screwdriving station": [
+"ST30",
+0.8229
+],
+"station|drucksensor": [
+"ST30",
+0.7866
+],
+"station|e4102": [
+"ST40",
+0.83
+],
+"station|schrauber": [
+"ST10",
+0.8066
+],
+"station|e2103": [
+"ST30",
+0.8445
+],
+"station|einpressstation": [
+"ST10",
+0.8054
+],
+"station|greifer": [
+"ST30",
+0.7923
+],
+"station|screw station": [
+"ST10",
+0.8209
+],
+"station|achse": [
+"LINE",
+0.8072
+],
+"station|druckaufnehmer": [
+"ST30",
+0.8025
+],
+"station|e4103": [
+"ST30",
+0.8374
+],
+"station|kraftaufnehmer": [
+"ST30",
+0.8029
+],
+"station|schraubstation": [
+"ST10",
+0.8109
+],
+"station|camera station": [
+"ST10",
+0.8069
+],
+"station|beleuchtung": [
+"ST30",
+0.7987
+],
+"station|e5101": [
+"ST50",
+0.8407
+],
+"station|press-fit station": [
+"ST10",
+0.7856
+],
+"station|vision station": [
+"ST30",
+0.8011
+],
+"station|st20": [
+"ST20",
+0.9777
+],
+"station|laser welding station": [
+"ST30",
+0.7961
+],
+"station|st30": [
+"ST30",
+0.9785
+],
+"station|leak test station": [
+"ST10",
+0.7979
+],
+"station|st40": [
+"ST40",
+0.9819
+],
+"station|welding station": [
+"ST10",
+0.8185
+],
+"component|press cylinder": [
+"press_cylinder",
+0.9961
+],
+"component|servo press": [
+"servo_axis",
+0.8965
+],
+"component|st20": [
+"camera",
+0.8109
+],
+"component|screwdriver": [
+"screw_feeder",
+0.9002
+],
+"component|force transducer": [
+"force_sensor",
+0.8902
+],
+"component|e1103": [
+"profinet",
+0.8278
+],
+"component|hmi": [
+"camera",
+0.821
+],
+"component|e2104": [
+"profinet",
+0.8434
+],
+"component|e9101": [
+"profinet",
+0.8314
+],
+"component|schraubstation": [
+"screw_feeder",
+0.8096
+],
+"component|schraube": [
+"screw_feeder",
+0.8265
+],
+"component|pressure transducer": [
+"pressure_sensor",
+0.8964
+],
+"component|test adapter": [
+"test_seal",
+0.8656
+],
+"component|schweißspritzer": [
+"screw_feeder",
+0.8055
+],
+"component|force sensor": [
+"force_sensor",
+0.9968
+],
+"component|profinet": [
+"profinet",
+0.9568
+],
+"component|axis drive": [
+"servo_axis",
+0.8757
+],
+"component|profinet connector": [
+"profinet",
+0.9055
+],
+"component|servo drive": [
+"servo_axis",
+0.9029
+],
+"component|st10": [
+"camera",
+0.814
+],
+"component|e1101": [
+"profinet",
+0.8248
+],
+"component|plc": [
+"plc",
+0.9671
+],
+"component|connector": [
+"screw_feeder",
+0.8257
+],
+"component|spindle": [
+"press_cylinder",
+0.8329
+],
+"component|einpresskraft / drift": [
+"pressure_sensor",
+0.8298
+],
+"component|welding fixture": [
+"screw_feeder",
+0.8311
+],
+"component|laserquelle": [
+"laser_source",
+0.8841
+],
+"component|positionsfehler": [
+"camera",
+0.7971
+],
+"component|screw": [
+"screw_feeder",
+0.9008
+],
+"component|e4101": [
+"profinet",
+0.8283
+],
+"component|connection": [
+"camera",
+0.8487
+],
+"component|e1102": [
+"profinet",
+0.8266
+],
+"component|drehmoment": [
+"gripper",
+0.8023
+],
+"component|lost part": [
+"camera",
+0.8205
+],
+"component|suction cup": [
+"protective_glass",
+0.7931
+],
+"component|e6103": [
+"plc",
+0.8206
+],
+"component|weld fixture": [
+"screw_feeder",
+0.8286
+],
+"component|e3103": [
+"camera",
+0.8176
+],
+"component|st30": [
+"camera",
+0.8147
+],
+"component|einpresskraft": [
+"pressure_sensor",
+0.8266
+],
+"component|ram": [
+"camera",
+0.8245
+],
+"component|roboterzelle": [
+"servo_axis",
+0.8213
+],
+"component|e9102": [
+"laser_source",
+0.817
+],
+"component|e4104": [
+"profinet",
+0.8447
+],
+"component|screw pick-up nozzle": [
+"screw_feeder",
+0.8627
+],
+"component|worn screw bit": [
+"screw_feeder",
+0.8396
+],
+"component|laser source": [
+"laser_source",
+0.9963
+],
+"component|vacuum gripper": [
+"gripper",
+0.9228
+],
+"component|e6101": [
+"plc",
+0.8185
+],
+"component|e3102": [
+"plc",
+0.8241
+],
+"component|kraftaufnehmer": [
+"profinet",
+0.8023
+],
+"component|load cell": [
+"plc",
+0.8195
+],
+"component|reference sensor": [
+"pressure_sensor",
+0.881
+],
+"component|parametersatz": [
+"profinet",
+0.8159
+],
+"component|vision sensor": [
+"force_sensor",
+0.8814
+],
+"component|gige cable": [
+"profinet",
+0.7862
+],
+"component|line": [
+"camera",
+0.8568
+],
+"component|component": [
+"camera",
+0.8382
+],
+"component|damaged cable": [
+"protective_glass",
+0.8173
+],
+"component|sensor cable": [
+"pressure_sensor",
+0.8686
+],
+"component|screwdriving station": [
+"screw_feeder",
+0.8637
+],
+"component|loose connector": [
+"laser_source",
+0.8115
+],
+"component|st40": [
+"profinet",
+0.8139
+],
+"component|worn o-ring": [
+"ring_light",
+0.8509
+],
+"component|st50": [
+"camera",
+0.8078
+],
+"component|camera": [
+"camera",
+0.9968
+],
+"component|camera mount": [
+"camera",
+0.9018
+],
+"component|st60": [
+"camera",
+0.8044
+],
+"component|error e6101": [
+"plc",
+0.8054
+],
+"component|servo axis": [
+"servo_axis",
+0.9972
+],
+"component|servo press ram": [
+"servo_axis",
+0.8784
+],
+"component|kraftsensor": [
+"pressure_sensor",
+0.8632
+],
+"component|fiber laser": [
+"laser_source",
+0.8561
+],
+"component|laser generator": [
+"laser_source",
+0.8927
+],
+"component|gige link": [
+"ring_light",
+0.8196
+],
+"component|linear axis": [
+"servo_axis",
+0.8826
+],
+"component|end effector": [
+"screw_feeder",
+0.8229
+],
+"symptom|drifting": [
+"drift",
+0.9575
+],
+"symptom|symptom": [
+"leak_fail",
+0.8341
+],
+"symptom|typical cause": [
+"leak_fail",
+0.8378
+],
+"symptom|error e2105": [
+"position_error",
+0.8597
+],
+"symptom|vacuum leak": [
+"leak_fail",
+0.8738
+],
+"symptom|error error code: symptom": [
+"position_error",
+0.883
+],
+"symptom|symptom spatter": [
+"weld_spatter",
+0.9135
+],
+"symptom|error e3102": [
+"position_error",
+0.8648
+],
+"symptom|error e3103": [
+"position_error",
+0.8563
+],
+"symptom|error e4102": [
+"position_error",
+0.8581
+],
+"symptom|symptom drift": [
+"drift",
+0.9117
+],
+"symptom|false reject": [
+"false_reject",
+0.9963
+],
+"symptom|error e4103": [
+"position_error",
+0.8592
+],
+"symptom|error e5102": [
+"position_error",
+0.8672
+],
+"symptom|error e6104": [
+"position_error",
+0.8582
+],
+"cause|root cause": [
+"contamination",
+0.8421
+]
+}

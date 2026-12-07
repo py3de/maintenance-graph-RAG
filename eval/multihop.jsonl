@@ -1,0 +1,54 @@
+{"qid": "M01", "lang": "en", "query": "What causes connection lost at the whole line?", "station": "LINE", "symptom": "comm_loss", "gold_causes": ["cable_damage"]}
+{"qid": "M02", "lang": "de", "query": "Verbindungsabbruch – all stations: was ist die Ursache?", "station": "LINE", "symptom": "comm_loss", "gold_causes": ["cable_damage"]}
+{"qid": "M03", "lang": "en", "query": "What causes software crash at the whole line?", "station": "LINE", "symptom": "crash", "gold_causes": ["firmware"]}
+{"qid": "M04", "lang": "de", "query": "Absturz – all stations: was ist die Ursache?", "station": "LINE", "symptom": "crash", "gold_causes": ["firmware"]}
+{"qid": "M05", "lang": "en", "query": "What causes timeout at the whole line?", "station": "LINE", "symptom": "timeout", "gold_causes": ["cable_damage", "firmware"]}
+{"qid": "M06", "lang": "de", "query": "Zeitüberschreitung – all stations: was ist die Ursache?", "station": "LINE", "symptom": "timeout", "gold_causes": ["cable_damage", "firmware"]}
+{"qid": "M07", "lang": "en", "query": "What causes drift at the press-fit station?", "station": "ST10", "symptom": "drift", "gold_causes": ["calibration"]}
+{"qid": "M08", "lang": "de", "query": "Drift – Einpressstation: was ist die Ursache?", "station": "ST10", "symptom": "drift", "gold_causes": ["calibration"]}
+{"qid": "M09", "lang": "en", "query": "What causes force out of tolerance at the press-fit station?", "station": "ST10", "symptom": "force_nok", "gold_causes": ["calibration", "wear"]}
+{"qid": "M10", "lang": "de", "query": "Einpresskraft – Einpressstation: was ist die Ursache?", "station": "ST10", "symptom": "force_nok", "gold_causes": ["calibration", "wear"]}
+{"qid": "M11", "lang": "en", "query": "What causes position error at the press-fit station?", "station": "ST10", "symptom": "position_error", "gold_causes": ["wear"]}
+{"qid": "M12", "lang": "de", "query": "Positionsfehler – Einpressstation: was ist die Ursache?", "station": "ST10", "symptom": "position_error", "gold_causes": ["wear"]}
+{"qid": "M13", "lang": "en", "query": "What causes timeout at the press-fit station?", "station": "ST10", "symptom": "timeout", "gold_causes": ["cable_damage"]}
+{"qid": "M14", "lang": "de", "query": "Zeitüberschreitung – Einpressstation: was ist die Ursache?", "station": "ST10", "symptom": "timeout", "gold_causes": ["cable_damage"]}
+{"qid": "M15", "lang": "en", "query": "What causes connection lost at the screwdriving station?", "station": "ST20", "symptom": "comm_loss", "gold_causes": ["loose_connector"]}
+{"qid": "M16", "lang": "de", "query": "Verbindungsabbruch – Schraubstation: was ist die Ursache?", "station": "ST20", "symptom": "comm_loss", "gold_causes": ["loose_connector"]}
+{"qid": "M17", "lang": "en", "query": "What causes missing screw at the screwdriving station?", "station": "ST20", "symptom": "missing_screw", "gold_causes": ["contamination", "vacuum_leak"]}
+{"qid": "M18", "lang": "de", "query": "Schraube fehlt – Schraubstation: was ist die Ursache?", "station": "ST20", "symptom": "missing_screw", "gold_causes": ["contamination", "vacuum_leak"]}
+{"qid": "M19", "lang": "en", "query": "What causes screw jam at the screwdriving station?", "station": "ST20", "symptom": "screw_jam", "gold_causes": ["contamination"]}
+{"qid": "M20", "lang": "de", "query": "Schraube verklemmt – Schraubstation: was ist die Ursache?", "station": "ST20", "symptom": "screw_jam", "gold_causes": ["contamination"]}
+{"qid": "M21", "lang": "en", "query": "What causes timeout at the screwdriving station?", "station": "ST20", "symptom": "timeout", "gold_causes": ["loose_connector"]}
+{"qid": "M22", "lang": "de", "query": "Zeitüberschreitung – Schraubstation: was ist die Ursache?", "station": "ST20", "symptom": "timeout", "gold_causes": ["loose_connector"]}
+{"qid": "M23", "lang": "en", "query": "What causes torque out of range at the screwdriving station?", "station": "ST20", "symptom": "torque_nok", "gold_causes": ["wear", "wrong_parameter"]}
+{"qid": "M24", "lang": "de", "query": "Drehmoment – Schraubstation: was ist die Ursache?", "station": "ST20", "symptom": "torque_nok", "gold_causes": ["wear", "wrong_parameter"]}
+{"qid": "M25", "lang": "en", "query": "What causes software crash at the laser welding station?", "station": "ST30", "symptom": "crash", "gold_causes": ["firmware"]}
+{"qid": "M26", "lang": "de", "query": "Absturz – welding fixture: was ist die Ursache?", "station": "ST30", "symptom": "crash", "gold_causes": ["firmware"]}
+{"qid": "M27", "lang": "en", "query": "What causes low laser power at the laser welding station?", "station": "ST30", "symptom": "low_power", "gold_causes": ["contamination", "cooling"]}
+{"qid": "M28", "lang": "de", "query": "Leistungsabfall – welding fixture: was ist die Ursache?", "station": "ST30", "symptom": "low_power", "gold_causes": ["contamination", "cooling"]}
+{"qid": "M29", "lang": "en", "query": "What causes overheating at the laser welding station?", "station": "ST30", "symptom": "overheating", "gold_causes": ["cooling"]}
+{"qid": "M30", "lang": "de", "query": "Übertemperatur – welding fixture: was ist die Ursache?", "station": "ST30", "symptom": "overheating", "gold_causes": ["cooling"]}
+{"qid": "M31", "lang": "en", "query": "What causes spatter at the laser welding station?", "station": "ST30", "symptom": "weld_spatter", "gold_causes": ["contamination"]}
+{"qid": "M32", "lang": "de", "query": "Schweißspritzer – welding fixture: was ist die Ursache?", "station": "ST30", "symptom": "weld_spatter", "gold_causes": ["contamination"]}
+{"qid": "M33", "lang": "en", "query": "What causes drift at the leak test station?", "station": "ST40", "symptom": "drift", "gold_causes": ["calibration"]}
+{"qid": "M34", "lang": "de", "query": "Drift – Dichtprüfstation: was ist die Ursache?", "station": "ST40", "symptom": "drift", "gold_causes": ["calibration"]}
+{"qid": "M35", "lang": "en", "query": "What causes false reject at the leak test station?", "station": "ST40", "symptom": "false_reject", "gold_causes": ["calibration", "wear"]}
+{"qid": "M36", "lang": "de", "query": "Pseudoausschuss – Dichtprüfstation: was ist die Ursache?", "station": "ST40", "symptom": "false_reject", "gold_causes": ["calibration", "wear"]}
+{"qid": "M37", "lang": "en", "query": "What causes leak rate too high at the leak test station?", "station": "ST40", "symptom": "leak_fail", "gold_causes": ["contamination", "misalignment", "wear"]}
+{"qid": "M38", "lang": "de", "query": "housing leaking – Dichtprüfstation: was ist die Ursache?", "station": "ST40", "symptom": "leak_fail", "gold_causes": ["contamination", "misalignment", "wear"]}
+{"qid": "M39", "lang": "en", "query": "What causes blurry image at the vision inspection?", "station": "ST50", "symptom": "blurry_image", "gold_causes": ["misalignment"]}
+{"qid": "M40", "lang": "de", "query": "unscharf – Kamerastation: was ist die Ursache?", "station": "ST50", "symptom": "blurry_image", "gold_causes": ["misalignment"]}
+{"qid": "M41", "lang": "en", "query": "What causes connection lost at the vision inspection?", "station": "ST50", "symptom": "comm_loss", "gold_causes": ["cable_damage"]}
+{"qid": "M42", "lang": "de", "query": "Verbindungsabbruch – Kamerastation: was ist die Ursache?", "station": "ST50", "symptom": "comm_loss", "gold_causes": ["cable_damage"]}
+{"qid": "M43", "lang": "en", "query": "What causes false reject at the vision inspection?", "station": "ST50", "symptom": "false_reject", "gold_causes": ["misalignment", "wear"]}
+{"qid": "M44", "lang": "de", "query": "Pseudoausschuss – Kamerastation: was ist die Ursache?", "station": "ST50", "symptom": "false_reject", "gold_causes": ["misalignment", "wear"]}
+{"qid": "M45", "lang": "en", "query": "What causes timeout at the vision inspection?", "station": "ST50", "symptom": "timeout", "gold_causes": ["cable_damage"]}
+{"qid": "M46", "lang": "de", "query": "Zeitüberschreitung – Kamerastation: was ist die Ursache?", "station": "ST50", "symptom": "timeout", "gold_causes": ["cable_damage"]}
+{"qid": "M47", "lang": "en", "query": "What causes connection lost at the handling robot?", "station": "ST60", "symptom": "comm_loss", "gold_causes": ["loose_connector"]}
+{"qid": "M48", "lang": "de", "query": "Verbindungsabbruch – Roboterzelle: was ist die Ursache?", "station": "ST60", "symptom": "comm_loss", "gold_causes": ["loose_connector"]}
+{"qid": "M49", "lang": "en", "query": "What causes overheating at the handling robot?", "station": "ST60", "symptom": "overheating", "gold_causes": ["wear"]}
+{"qid": "M50", "lang": "de", "query": "Übertemperatur – Roboterzelle: was ist die Ursache?", "station": "ST60", "symptom": "overheating", "gold_causes": ["wear"]}
+{"qid": "M51", "lang": "en", "query": "What causes part dropped at the handling robot?", "station": "ST60", "symptom": "part_drop", "gold_causes": ["vacuum_leak", "wrong_parameter"]}
+{"qid": "M52", "lang": "de", "query": "Teil fällt – Roboterzelle: was ist die Ursache?", "station": "ST60", "symptom": "part_drop", "gold_causes": ["vacuum_leak", "wrong_parameter"]}
+{"qid": "M53", "lang": "en", "query": "What causes position error at the handling robot?", "station": "ST60", "symptom": "position_error", "gold_causes": ["wear", "wrong_parameter"]}
+{"qid": "M54", "lang": "de", "query": "Positionsfehler – Roboterzelle: was ist die Ursache?", "station": "ST60", "symptom": "position_error", "gold_causes": ["wear", "wrong_parameter"]}

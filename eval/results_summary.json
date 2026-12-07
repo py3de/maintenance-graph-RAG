@@ -1,0 +1,86 @@
+{
+  "_comment": "Headline results per phase, shown in the dashboard's Model results section. Extend after every phase.",
+  "phases": [
+    {
+      "id": "retrieval",
+      "phase": 2,
+      "title": "Retrieval upgrade",
+      "finding": "A reranker blended with the fused score finds the right ticket first for every question",
+      "source": "eval/ablation.md, eval/ablation_browser.md",
+      "charts": [
+        {
+          "title": "Hard questions: Recall@5 by setup",
+          "metric": "Recall@5",
+          "bars": [
+            {"label": "BM25 + TF-IDF, no knowledge graph", "value": 0.567},
+            {"label": "+ knowledge graph, plain rank fusion", "value": 0.783},
+            {"label": "+ graph bonus (baseline)", "value": 0.950},
+            {"label": "Same on Qdrant", "value": 0.950},
+            {"label": "e5-small hybrid + reranker, pure", "value": 0.889},
+            {"label": "e5-small hybrid + reranker, blended", "value": 0.983, "best": true}
+          ]
+        },
+        {
+          "title": "Hard questions: right ticket first (Hit@1)",
+          "metric": "Hit@1",
+          "bars": [
+            {"label": "Hybrid, TF-IDF dense", "value": 0.917},
+            {"label": "Hybrid, e5-small dense", "value": 0.917},
+            {"label": "+ reranker, pure", "value": 1.0},
+            {"label": "+ reranker, blended", "value": 1.0, "best": true}
+          ]
+        },
+        {
+          "title": "Embedding model alone, hard questions (Hit@1)",
+          "metric": "Hit@1",
+          "bars": [
+            {"label": "char TF-IDF", "value": 0.833, "note": "<1 ms"},
+            {"label": "multilingual MiniLM", "value": 0.5, "note": "149 ms"},
+            {"label": "multilingual-e5-small", "value": 0.917, "note": "47 ms", "best": true},
+            {"label": "multilingual-e5-base", "value": 0.917, "note": "252 ms"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "knowledge-graph",
+      "phase": 3,
+      "title": "Knowledge graph 2.0",
+      "finding": "Model extraction grows an ontology under review; it does not replace the hand-written one yet",
+      "source": "eval/kg_experiment.md",
+      "charts": [
+        {
+          "title": "Graph-only Recall@5, hard questions",
+          "metric": "Recall@5",
+          "bars": [
+            {"label": "Hand-written ontology (265 names)", "value": 0.950, "best": true},
+            {"label": "Synonyms removed (54 names)", "value": 0.056},
+            {"label": "+ model, accepted automatically", "value": 0.139},
+            {"label": "+ model, expert-reviewed", "value": 0.139}
+          ]
+        },
+        {
+          "title": "Multi-hop diagnosis: causes found (recall@3)",
+          "metric": "recall@3",
+          "bars": [
+            {"label": "Hand-written ontology, EN", "value": 1.0, "best": true},
+            {"label": "Hand-written ontology, DE", "value": 1.0, "best": true},
+            {"label": "Synonyms removed, EN", "value": 0.222},
+            {"label": "Synonyms removed, DE", "value": 0.074},
+            {"label": "+ reviewed model, EN", "value": 0.222},
+            {"label": "+ reviewed model, DE", "value": 0.148}
+          ]
+        },
+        {
+          "title": "Standard questions: why review matters (hybrid Recall@5)",
+          "metric": "Recall@5",
+          "bars": [
+            {"label": "Synonyms removed", "value": 0.819},
+            {"label": "+ model, accepted automatically", "value": 0.764},
+            {"label": "+ model, expert-reviewed", "value": 0.833, "best": true}
+          ]
+        }
+      ]
+    }
+  ]
+}
