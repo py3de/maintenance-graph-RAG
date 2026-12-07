@@ -108,6 +108,48 @@ because it overrides links only the knowledge graph found; blending keeps both. 
 (~54 s per question on 4 CPU threads); the Python numbers come from `python -m eval.ablation` or the
 *Model benchmark* workflow.
 
+## Knowledge graph 2.0: model-based extraction, expert review, causal graph
+
+The graph used to depend entirely on a hand-written synonym list. Phase 3 adds the pieces to build and
+maintain it semi-automatically, and measures how far that gets.
+
+- **Entity extraction** (`src/extraction.py`): GLiNER zero-shot NER finds components, symptoms, causes and
+  stations; spans are linked to ontology entities exactly, through a multilingual embedding model, or by
+  character similarity. Unknown surface forms become **candidates**: proposed synonyms or new entities.
+- **Expert review** (`src/review.py`, *Graph review* view in the app): approve, re-point or reject each
+  candidate; only approved synonyms enter the ontology. Decisions are time-stamped (audit trail).
+- **Causal graph** (`src/relations.py`): `Component → HAS_SYMPTOM → Symptom → CAUSED_BY → Cause → FIXED_BY →
+  Action`, plus `ORIGINATES_AT` for causes found at another station. Filled by rules or by an LLM (cached).
+- **Multi-hop answers** (`rag.diagnose()`, *Diagnose* view): likely causes of a symptom with fixes and supporting
+  tickets, causes that originate upstream, and **recurring faults** per station and time window.
+- **Neo4j** (`src/graphdb.py`): Cypher export and loader, with ready-made multi-hop queries.
+
+### Experiment: can the model replace the hand-written synonyms?
+
+`python -m eval.kg_experiment` removes all synonyms (265 → 54 names) and lets the model propose them back.
+Extraction here ran **in the browser** (GLiNER small, English, int8, plus multilingual-e5-small for linking),
+because the multilingual GLiNER did not fit in browser memory.
+
+| Graph built from | Names | Hard hybrid R@5 | Graph-only R@5 | Diagnose recall@3 EN / DE |
+|---|---|---|---|---|
+| Hand-written ontology | 265 | **0.950** | **0.950** | **1.00 / 1.00** |
+| Synonyms removed | 54 | 0.594 | 0.056 | 0.22 / 0.07 |
+| + model candidates, accepted automatically | 85 | 0.594 | 0.139 | 0.17 / 0.07 |
+| + model candidates, expert-reviewed | 83 | 0.594 | 0.139 | 0.22 / 0.15 |
+
+- **The browser models recover only a little.** GLiNER small finds components well but rarely symptoms or
+  causes, and e5-small links only 39% of proposed synonyms to the right entity.
+- **Review matters:** accepting everything lowers standard-set recall (0.819 → 0.764); review avoids that,
+  re-pointing 17 wrong links and rejecting 70 of 99 candidates.
+- **The hand-written ontology still wins on this data.** In practice the model is a way to *grow* an existing
+  ontology with expert approval, not a replacement for one.
+- Caveats: the "expert" is simulated with the hand-written ontology as answer key; the multi-hop questions
+  (`eval/multihop.jsonl`) are generated from the data generator's ground truth.
+
+Next step for better numbers: `pip install gliner` and run `python -m eval.kg_experiment --extractor gliner`
+on a computer (multilingual GLiNER plus multilingual-e5-large linking), and `graph.relations: llm` with an
+API key or Ollama for relation extraction.
+
 ## Run it
 
 ```bash
@@ -126,6 +168,11 @@ open `dashboard.html` directly in any browser, no install needed. Both are built
 template, run `python -m src.dashboard` to refresh `dashboard.html`, and restart Streamlit. It contains a JavaScript
 port of the same retrievers (top-5 results match the Python version except for the order of ties),
 an animated line diagram of the knowledge graph, live benchmarks and a ticket explorer.
+The answer card shows the **causal chain** from the knowledge graph (symptom → causes, with upstream
+origins). A **Model results** section shows each phase's headline numbers from `eval/results_summary.json`,
+which is extended after every phase. **Live model** switches vector search to multilingual-e5-small running
+in the browser (about 120 MB, cached); it works when `dashboard.html` is opened locally with internet access,
+not on the published page, which blocks model downloads.
 
 **LLM answers** (optional — without a key you get a grounded extractive answer):
 
@@ -165,6 +212,11 @@ src/config.py             config.yaml + presets + RAG_* environment overrides
 src/embeddings.py         TF-IDF, LSA, FastEmbed and SentenceTransformer embedders
 src/vectorstore.py        in-memory store, Qdrant store, BM25 sparse encoder
 src/reranker.py           cross-encoder rerankers and score blending
+src/extraction.py         GLiNER / precomputed extraction, entity linking, graph candidates
+src/review.py             expert review queue for candidates (approve / re-point / reject)
+src/relations.py          relation extraction (rules or LLM) and the causal graph (multi-hop, recurring)
+src/graphdb.py            Neo4j Cypher export, loader and queries
+data/extractions/         GLiNER spans and e5 link table computed in the browser
 src/llm.py                prompt, providers, extractive fallback
 src/pipeline.py           MaintenanceRAG: load → index → retrieve → answer
 eval/                     labelled queries, evaluate.py (quality gate), ablation.py, baseline.json
@@ -188,7 +240,6 @@ dashboard.html            standalone build of the dashboard
 
 - **LLM-assisted ontology building:** extract candidate entities with an LLM, have an expert approve them
   (semi-automatic KG construction instead of hand-written synonyms).
-- **Neo4j** for the graph and learned entity extraction (GLiNER) once data grows past a few thousand docs.
 - **RAGAS** metrics for answer faithfulness, not just retrieval.
 - **Close the feedback loop:** turn 👎 answers into new synonyms / corrected links in the ontology.
 - **Time-aware retrieval:** weight recent incidents higher; detect recurring faults per station.
