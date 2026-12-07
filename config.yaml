@@ -1,0 +1,89 @@
+# Retrieval configuration.
+# The defaults reproduce the offline baseline (no model downloads), which CI checks on every push.
+# Pick a preset with:  python -m eval.evaluate --preset e5-hybrid-rerank
+# or in code:          MaintenanceRAG(settings=load_settings("e5-hybrid-rerank"))
+
+embedder:
+  backend: tfidf            # tfidf | lsa | fastembed | sentence-transformers
+  model: null               # e.g. intfloat/multilingual-e5-large, jinaai/jina-embeddings-v3
+  lsa_dim: 256              # only for backend: lsa
+
+vector_store:
+  backend: memory           # memory | qdrant
+  location: ":memory:"      # ":memory:", a folder (e.g. .qdrant), or a server URL http://localhost:6333
+  collection: maintenance
+
+sparse:
+  backend: rank_bm25        # rank_bm25 | qdrant  (qdrant = sparse BM25 vectors with server-side IDF)
+
+fusion:
+  rrf_k: 60
+  depth: 30                 # candidates taken from each retriever
+  weights: {bm25: 1.0, dense: 1.0, graph: 1.5}
+  graph_beta: 0.12          # bonus for confident knowledge-graph matches
+
+reranker:
+  backend: none             # none | fastembed | sentence-transformers
+  model: null               # e.g. BAAI/bge-reranker-v2-m3-int8
+  top_n: 20                 # rerank this many fused candidates
+  blend: 0.0                # 0 = pure reranker order; 0.5 = mix reranker and fused scores
+
+# Presets override the values above. "ablation: true" puts a preset in the ablation table.
+presets:
+  baseline:
+    ablation: true
+    label: "Baseline: BM25 + char TF-IDF + graph"
+
+  no-graph-bonus:
+    ablation: true
+    label: "Baseline without graph bonus (plain RRF)"
+    fusion: {graph_beta: 0.0}
+
+  no-graph:
+    ablation: true
+    label: "Baseline without knowledge graph (BM25 + TF-IDF only)"
+    fusion: {graph_beta: 0.0, weights: {bm25: 1.0, dense: 1.0, graph: 0.0}}
+
+  qdrant-offline:
+    ablation: true
+    label: "Qdrant (local): sparse BM25 + LSA dense + graph"
+    embedder: {backend: lsa}
+    vector_store: {backend: qdrant}
+    sparse: {backend: qdrant}
+
+  minilm-hybrid:
+    ablation: true
+    label: "Qdrant + multilingual MiniLM (384d) + graph"
+    embedder: {backend: fastembed, model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+    vector_store: {backend: qdrant}
+    sparse: {backend: qdrant}
+
+  e5-hybrid:
+    ablation: true
+    label: "Qdrant + multilingual-e5-large + graph"
+    embedder: {backend: fastembed, model: intfloat/multilingual-e5-large}
+    vector_store: {backend: qdrant}
+    sparse: {backend: qdrant}
+
+  jina-v3-hybrid:
+    ablation: true
+    label: "Qdrant + jina-embeddings-v3 + graph"
+    embedder: {backend: fastembed, model: jinaai/jina-embeddings-v3}
+    vector_store: {backend: qdrant}
+    sparse: {backend: qdrant}
+
+  e5-hybrid-rerank:
+    ablation: true
+    label: "e5 hybrid + bge-reranker-v2-m3 (int8)"
+    embedder: {backend: fastembed, model: intfloat/multilingual-e5-large}
+    vector_store: {backend: qdrant}
+    sparse: {backend: qdrant}
+    reranker: {backend: fastembed, model: BAAI/bge-reranker-v2-m3-int8}
+
+  e5-hybrid-rerank-blend:
+    ablation: true
+    label: "e5 hybrid + bge-reranker, blended 50/50 with fused score"
+    embedder: {backend: fastembed, model: intfloat/multilingual-e5-large}
+    vector_store: {backend: qdrant}
+    sparse: {backend: qdrant}
+    reranker: {backend: fastembed, model: BAAI/bge-reranker-v2-m3-int8, blend: 0.5}

@@ -2,9 +2,8 @@ numpy
 scikit-learn
 networkx
 rank_bm25
+pyyaml
+qdrant-client>=1.10
 streamlit
-# Optional - better semantic search (downloads a ~120 MB multilingual model on first run):
-# sentence-transformers
-# Optional - LLM answers (pick one):
-# anthropic
-# openai
+# Real embedding models and rerankers: pip install -r requirements-models.txt
+# LLM answers (pick one): anthropic | openai
