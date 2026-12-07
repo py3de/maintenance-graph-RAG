@@ -60,6 +60,30 @@ class Ontology:
             (re.compile(r"(?<![\w-])" + re.escape(s) + r"(?![\w])", re.IGNORECASE), ent) for s, ent in forms
         ]
 
+    def variant(self, canonical_only: bool = False, extra_synonyms: list[tuple[str, str, str]] | None = None) -> "Ontology":
+        """A copy of the ontology for experiments and the review loop.
+
+        canonical_only - keep only the first (canonical English) name of each entity,
+                         i.e. remove every hand-written synonym and translation
+        extra_synonyms - (type, key, surface) triples to add, e.g. approved graph candidates
+        """
+        import copy
+
+        ents = copy.deepcopy(self.entities)
+        if canonical_only:
+            ents = {t: {k: forms[:1] for k, forms in keys.items()} for t, keys in ents.items()}
+        for etype, key, surface in extra_synonyms or []:
+            forms = ents.setdefault(etype, {}).setdefault(key, [])
+            if surface.lower() not in {f.lower() for f in forms}:
+                forms.append(surface)
+        ont = Ontology(entities=ents, type_weights=dict(self.type_weights),
+                       component_station=dict(self.component_station), upstream=dict(self.upstream))
+        ont._compile()
+        return ont
+
+    def surface_count(self) -> int:
+        return sum(len(f) for keys in self.entities.values() for f in keys.values())
+
     def weight(self, ent: Entity) -> float:
         return self.type_weights.get(ent.type, 1.0)
 
@@ -102,8 +126,10 @@ class MaintenanceKG:
         for st, up in self.ont.upstream.items():
             self.g.add_edge(str(Entity("station", st)), str(Entity("station", up)), rel="downstream_of")
 
-    def add_document(self, doc_id: str, text: str) -> set[Entity]:
-        ents = self.extractor.extract(text)
+    def add_document(self, doc_id: str, text: str, extra: set[Entity] | None = None) -> set[Entity]:
+        """Link a document to the entities found by the dictionary, plus any `extra`
+        entities a model extracted and linked (knowledge graph 2.0, 'auto' mode)."""
+        ents = self.extractor.extract(text) | set(extra or ())
         # Infer the station from the component if the ticket did not name it (1-hop topology).
         for e in list(ents):
             if e.type == "component":
