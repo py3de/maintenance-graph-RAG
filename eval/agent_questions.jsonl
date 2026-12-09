@@ -1,0 +1,40 @@
+{"qid": "S01", "set": "sensor", "lang": "en", "query": "ST60 stopped with a machine failure on 2025-11-09 01:24. What is the most likely cause?", "station": "ST60", "gold_causes": ["wear"], "mode": "TWF"}
+{"qid": "S02", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST30 am 2025-06-23 20:16. Was ist die wahrscheinlichste Ursache?", "station": "ST30", "gold_causes": ["wear"], "mode": "TWF"}
+{"qid": "S03", "set": "sensor", "lang": "en", "query": "ST50 stopped with a machine failure on 2026-01-20 20:06. What is the most likely cause?", "station": "ST50", "gold_causes": ["wear"], "mode": "TWF"}
+{"qid": "S04", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST30 am 2025-04-13 02:20. Was ist die wahrscheinlichste Ursache?", "station": "ST30", "gold_causes": ["wear"], "mode": "TWF"}
+{"qid": "S05", "set": "sensor", "lang": "en", "query": "ST60 stopped with a machine failure on 2025-04-18 00:20. What is the most likely cause?", "station": "ST60", "gold_causes": ["wear"], "mode": "TWF"}
+{"qid": "S06", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST40 am 2026-05-13 16:18. Was ist die wahrscheinlichste Ursache?", "station": "ST40", "gold_causes": ["wear"], "mode": "TWF"}
+{"qid": "S07", "set": "sensor", "lang": "en", "query": "ST40 stopped with a machine failure on 2025-09-08 00:33. What is the most likely cause?", "station": "ST40", "gold_causes": ["cooling"], "mode": "HDF"}
+{"qid": "S08", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST60 am 2025-09-22 17:06. Was ist die wahrscheinlichste Ursache?", "station": "ST60", "gold_causes": ["cooling"], "mode": "HDF"}
+{"qid": "S09", "set": "sensor", "lang": "en", "query": "ST50 stopped with a machine failure on 2025-10-07 05:16. What is the most likely cause?", "station": "ST50", "gold_causes": ["cooling"], "mode": "HDF"}
+{"qid": "S10", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST50 am 2025-09-05 12:49. Was ist die wahrscheinlichste Ursache?", "station": "ST50", "gold_causes": ["cooling"], "mode": "HDF"}
+{"qid": "S11", "set": "sensor", "lang": "en", "query": "ST40 stopped with a machine failure on 2025-10-02 18:56. What is the most likely cause?", "station": "ST40", "gold_causes": ["cooling"], "mode": "HDF"}
+{"qid": "S12", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST30 am 2025-09-11 23:15. Was ist die wahrscheinlichste Ursache?", "station": "ST30", "gold_causes": ["cooling"], "mode": "HDF"}
+{"qid": "S13", "set": "sensor", "lang": "en", "query": "ST20 stopped with a machine failure on 2025-01-16 17:18. What is the most likely cause?", "station": "ST20", "gold_causes": ["power_failure"], "mode": "PWF"}
+{"qid": "S14", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST40 am 2025-02-24 19:29. Was ist die wahrscheinlichste Ursache?", "station": "ST40", "gold_causes": ["power_failure"], "mode": "PWF"}
+{"qid": "S15", "set": "sensor", "lang": "en", "query": "ST10 stopped with a machine failure on 2025-12-13 08:30. What is the most likely cause?", "station": "ST10", "gold_causes": ["power_failure"], "mode": "PWF"}
+{"qid": "S16", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST60 am 2025-12-07 19:55. Was ist die wahrscheinlichste Ursache?", "station": "ST60", "gold_causes": ["power_failure"], "mode": "PWF"}
+{"qid": "S17", "set": "sensor", "lang": "en", "query": "ST40 stopped with a machine failure on 2025-02-06 14:27. What is the most likely cause?", "station": "ST40", "gold_causes": ["power_failure"], "mode": "PWF"}
+{"qid": "S18", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST60 am 2025-06-24 18:07. Was ist die wahrscheinlichste Ursache?", "station": "ST60", "gold_causes": ["power_failure"], "mode": "PWF"}
+{"qid": "S19", "set": "sensor", "lang": "en", "query": "ST50 stopped with a machine failure on 2025-03-12 12:48. What is the most likely cause?", "station": "ST50", "gold_causes": ["overstrain"], "mode": "OSF"}
+{"qid": "S20", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST60 am 2026-08-09 22:29. Was ist die wahrscheinlichste Ursache?", "station": "ST60", "gold_causes": ["overstrain"], "mode": "OSF"}
+{"qid": "S21", "set": "sensor", "lang": "en", "query": "ST40 stopped with a machine failure on 2026-04-01 19:06. What is the most likely cause?", "station": "ST40", "gold_causes": ["overstrain"], "mode": "OSF"}
+{"qid": "S22", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST30 am 2025-02-15 06:46. Was ist die wahrscheinlichste Ursache?", "station": "ST30", "gold_causes": ["overstrain"], "mode": "OSF"}
+{"qid": "S23", "set": "sensor", "lang": "en", "query": "ST60 stopped with a machine failure on 2026-08-10 07:13. What is the most likely cause?", "station": "ST60", "gold_causes": ["overstrain"], "mode": "OSF"}
+{"qid": "S24", "set": "sensor", "lang": "de", "query": "Maschinenstopp an ST40 am 2025-03-28 03:11. Was ist die wahrscheinlichste Ursache?", "station": "ST40", "gold_causes": ["overstrain"], "mode": "OSF"}
+{"qid": "T01", "set": "text", "lang": "en", "query": "What causes connection lost at the whole line?", "station": "LINE", "gold_causes": ["cable_damage"]}
+{"qid": "T02", "set": "text", "lang": "de", "query": "Absturz – all stations: was ist die Ursache?", "station": "LINE", "gold_causes": ["firmware"]}
+{"qid": "T03", "set": "text", "lang": "en", "query": "What causes drift at the press-fit station?", "station": "ST10", "gold_causes": ["calibration"]}
+{"qid": "T04", "set": "text", "lang": "de", "query": "Einpresskraft – Einpressstation: was ist die Ursache?", "station": "ST10", "gold_causes": ["calibration", "wear"]}
+{"qid": "T05", "set": "text", "lang": "en", "query": "What causes timeout at the press-fit station?", "station": "ST10", "gold_causes": ["cable_damage"]}
+{"qid": "T06", "set": "text", "lang": "de", "query": "Verbindungsabbruch – Schraubstation: was ist die Ursache?", "station": "ST20", "gold_causes": ["loose_connector"]}
+{"qid": "T07", "set": "text", "lang": "en", "query": "What causes screw jam at the screwdriving station?", "station": "ST20", "gold_causes": ["contamination"]}
+{"qid": "T08", "set": "text", "lang": "de", "query": "Zeitüberschreitung – Schraubstation: was ist die Ursache?", "station": "ST20", "gold_causes": ["loose_connector"]}
+{"qid": "T09", "set": "text", "lang": "en", "query": "What causes software crash at the laser welding station?", "station": "ST30", "gold_causes": ["firmware"]}
+{"qid": "T10", "set": "text", "lang": "de", "query": "Leistungsabfall – welding fixture: was ist die Ursache?", "station": "ST30", "gold_causes": ["contamination", "cooling"]}
+{"qid": "T11", "set": "text", "lang": "en", "query": "What causes spatter at the laser welding station?", "station": "ST30", "gold_causes": ["contamination"]}
+{"qid": "T12", "set": "text", "lang": "de", "query": "Drift – Dichtprüfstation: was ist die Ursache?", "station": "ST40", "gold_causes": ["calibration"]}
+{"qid": "T13", "set": "text", "lang": "en", "query": "What causes leak rate too high at the leak test station?", "station": "ST40", "gold_causes": ["contamination", "misalignment", "wear"]}
+{"qid": "T14", "set": "text", "lang": "de", "query": "unscharf – Kamerastation: was ist die Ursache?", "station": "ST50", "gold_causes": ["misalignment"]}
+{"qid": "T15", "set": "text", "lang": "en", "query": "What causes false reject at the vision inspection?", "station": "ST50", "gold_causes": ["misalignment", "wear"]}
+{"qid": "T16", "set": "text", "lang": "de", "query": "Zeitüberschreitung – Kamerastation: was ist die Ursache?", "station": "ST50", "gold_causes": ["cable_damage"]}
