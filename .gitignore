@@ -32,3 +32,4 @@ eval/agent_eval_*.json
 data/traces.jsonl
 eval/answer_quality_*.json
 eval/api_latency.json
+build/

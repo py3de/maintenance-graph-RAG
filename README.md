@@ -257,14 +257,20 @@ Without Docker: `uvicorn src.api.main:app --port 8000` (API_KEYS must be set).
 
 | What | Where | Cost |
 |---|---|---|
+| Dashboard (search and knowledge graph run in the browser) | Hugging Face Static Space: `https://huggingface.co/spaces/py3de/maintenance-graph-rag` | free, always on |
 | Live API with interactive docs, agent and roles | Render: `https://maintenance-graph-rag.onrender.com/docs` | free; sleeps after 15 min without visitors, the first request then takes about a minute |
 
 The demo runs with `DEMO_MODE=1`: visitors need no key and act as technicians (30 requests and 5 agent runs per
 minute each), the agent is the scripted stand-in so no LLM key is ever used, and tickets live in a temporary sandbox.
 Approving needs the **public demo reviewer key** `public-demo-reviewer`; it protects nothing real.
 
-Set-up (once): Render → *New → Blueprint* → this repository (`render.yaml` builds the Dockerfile and redeploys
-after the checks on `main` pass). The API also serves the dashboard at its start page.
+Set-up (once):
+- **Dashboard:** `.github/workflows/hf-space.yml` publishes `dashboard.html` to the Space on every push to `main`
+  that changes it. It needs a Hugging Face access token with *write* access as the GitHub secret `HF_TOKEN` and the
+  Space name as the GitHub variable `HF_SPACE_ID` (e.g. `py3de/maintenance-graph-rag`); it creates the Space if
+  needed. Manually: `HF_TOKEN=... python scripts/publish_hf_space.py --space py3de/maintenance-graph-rag`.
+- **API:** Render → *New → Blueprint* → this repository (`render.yaml` builds the Dockerfile and redeploys after
+  the checks on `main` pass).
 
 ## Run it
 
@@ -340,6 +346,7 @@ src/api/                  FastAPI service (keys, roles, rate limits) and the HTT
 src/tracing.py            spans for requests, model and tool calls → Langfuse or data/traces.jsonl
 Dockerfile, docker-compose.yml   container image and the full stack
 render.yaml               public demo of the API on Render (free)
+scripts/publish_hf_space.py      publishes the dashboard to a Hugging Face Static Space
 src/pipeline.py           MaintenanceRAG: load → index → retrieve → answer
 eval/                     labelled queries, evaluate.py (quality gate), ablation.py, baseline.json
 tests/                    unit and pipeline tests (pytest)
