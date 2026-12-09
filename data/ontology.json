@@ -390,6 +390,18 @@
         "parameter set",
         "Parametersatz",
         "falsches Programm"
+      ],
+      "overstrain": [
+        "overstrain",
+        "overload",
+        "overloaded",
+        "Überlastung"
+      ],
+      "power_failure": [
+        "power failure",
+        "power out of range",
+        "power fault",
+        "Leistungsfehler"
       ]
     }
   },

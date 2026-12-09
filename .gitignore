@@ -23,3 +23,9 @@ eval/ablation.json
 .qdrant/
 data/graph_review.jsonl
 eval/kg_experiment.json
+data/sensor_readings.csv
+data/ai4i2020.csv
+data/tickets_out.jsonl
+data/agent_audit.jsonl
+eval/agent_eval_*.json
+!.env.example
