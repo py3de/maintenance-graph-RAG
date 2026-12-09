@@ -253,6 +253,19 @@ python -m eval.api_latency --url http://localhost:8000 --key <technician key>
 
 Without Docker: `uvicorn src.api.main:app --port 8000` (API_KEYS must be set).
 
+### Public demo
+
+| What | Where | Cost |
+|---|---|---|
+| Live API with interactive docs, agent and roles | Render: `https://maintenance-graph-rag.onrender.com/docs` | free; sleeps after 15 min without visitors, the first request then takes about a minute |
+
+The demo runs with `DEMO_MODE=1`: visitors need no key and act as technicians (30 requests and 5 agent runs per
+minute each), the agent is the scripted stand-in so no LLM key is ever used, and tickets live in a temporary sandbox.
+Approving needs the **public demo reviewer key** `public-demo-reviewer`; it protects nothing real.
+
+Set-up (once): Render → *New → Blueprint* → this repository (`render.yaml` builds the Dockerfile and redeploys
+after the checks on `main` pass). The API also serves the dashboard at its start page.
+
 ## Run it
 
 ```bash
@@ -326,6 +339,7 @@ src/llm.py                prompt, providers (Gemini, Claude, OpenAI, Ollama), ex
 src/api/                  FastAPI service (keys, roles, rate limits) and the HTTP client the app uses
 src/tracing.py            spans for requests, model and tool calls → Langfuse or data/traces.jsonl
 Dockerfile, docker-compose.yml   container image and the full stack
+render.yaml               public demo of the API on Render (free)
 src/pipeline.py           MaintenanceRAG: load → index → retrieve → answer
 eval/                     labelled queries, evaluate.py (quality gate), ablation.py, baseline.json
 tests/                    unit and pipeline tests (pytest)

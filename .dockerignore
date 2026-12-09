@@ -17,5 +17,4 @@ data/graph_review.jsonl
 eval/*.json
 !eval/baseline.json
 !eval/results_summary.json
-dashboard.html
 *.zip
