@@ -27,6 +27,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
+from .. import tracing
 from .llm import ChatModel
 from .tools import Toolbox
 
@@ -106,7 +107,11 @@ class DiagnosisAgent:
 
     def _agent(self, state: AgentState) -> dict:
         t0 = time.perf_counter()
-        turn = self.llm.chat(self.system, state["messages"], self.tools.specs)
+        with tracing.span("agent.model", kind="generation", input=state["messages"][-1].get("content"),
+                          step=state.get("steps", 0) + 1) as sp:
+            turn = self.llm.chat(self.system, state["messages"], self.tools.specs)
+            sp.update(output=turn.text or [c.name for c in turn.tool_calls], model=self.llm.name,
+                      usage={"input": turn.usage.get("input_tokens"), "output": turn.usage.get("output_tokens")})
         msg = {"role": "assistant", "content": turn.text,
                "tool_calls": [{"id": c.id, "name": c.name, "args": c.args} for c in turn.tool_calls]}
         if turn.raw:
@@ -118,7 +123,9 @@ class DiagnosisAgent:
     def _tools(self, state: AgentState) -> dict:
         msgs, audit, n = list(state["messages"]), list(state.get("audit", [])), 0
         for c in msgs[-1]["tool_calls"]:
-            out, ms, err = self.tools.call(c["name"], c["args"])
+            with tracing.span(f"tool.{c['name']}", kind="tool", input=c["args"]) as sp:
+                out, ms, err = self.tools.call(c["name"], c["args"])
+                sp.update(output=out[:600], error=err)
             msgs.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"], "content": out})
             audit = self._log({**state, "audit": audit}, {"type": "tool", "tool": c["name"], "args": c["args"],
                                                           "ms": round(ms, 1), "error": err, "result": out[:600]})
@@ -165,8 +172,12 @@ class DiagnosisAgent:
         edits = answer.get("edits", {}) if isinstance(answer, dict) else {}
         decision = "approve" if str(decision).lower().startswith("approv") else "reject"
         ticket = {**state["ticket"], **{k: v for k, v in edits.items() if k in ("title", "description", "recommended_action")}}
+        by = answer.get("by") if isinstance(answer, dict) else None
+        if by:
+            ticket["decided_by"] = str(by)[:80]
         return {"decision": decision, "ticket": ticket,
-                "audit": self._log(state, {"type": "human_decision", "decision": decision, "edited": sorted(edits)})}
+                "audit": self._log(state, {"type": "human_decision", "decision": decision, "edited": sorted(edits),
+                                           "by": by})}
 
     def _save(self, state: AgentState) -> dict:
         audit = state["audit"]
@@ -205,15 +216,22 @@ class DiagnosisAgent:
     def start(self, question: str, thread_id: str | None = None) -> dict:
         """Run until the answer is ready; pauses before saving a ticket. Returns the state + thread_id."""
         tid = thread_id or uuid.uuid4().hex
-        state = self.graph.invoke({"run_id": tid[:8], "question": question, "steps": 0, "tool_calls": 0, "audit": [],
-                                   "messages": [{"role": "user", "content": question}]},
-                                  {"configurable": {"thread_id": tid}})
+        with tracing.span("agent.run", kind="agent", input=question, thread_id=tid) as sp:
+            state = self._invoke_start(question, tid)
+            sp.update(output=state.get("result"), waiting_for_approval="__interrupt__" in state)
         state["thread_id"] = tid
         state["waiting_for_approval"] = "__interrupt__" in state
         return state
 
+    def _invoke_start(self, question: str, tid: str) -> dict:
+        return self.graph.invoke({"run_id": tid[:8], "question": question, "steps": 0, "tool_calls": 0, "audit": [],
+                                   "messages": [{"role": "user", "content": question}]},
+                                  {"configurable": {"thread_id": tid}})
+
     def resume(self, thread_id: str, decision: str | dict) -> dict:
-        state = self.graph.invoke(Command(resume=decision), {"configurable": {"thread_id": thread_id}})
+        with tracing.span("agent.decision", kind="span", input=decision, thread_id=thread_id) as sp:
+            state = self.graph.invoke(Command(resume=decision), {"configurable": {"thread_id": thread_id}})
+            sp.update(output=state.get("decision"))
         state["thread_id"] = thread_id
         state["waiting_for_approval"] = "__interrupt__" in state
         return state

@@ -243,6 +243,79 @@
           ]
         }
       ]
+    },
+    {
+      "id": "production",
+      "phase": 6,
+      "title": "Production packaging",
+      "finding": "The assistant runs as an API with keys, roles and rate limits; search answers in under 5 ms and every citation in an answer points to a record that was retrieved",
+      "source": "eval/api_latency.md (in-process, scripted agent) and eval/answer_quality_offline.md (36 questions, no LLM)",
+      "charts": [
+        {
+          "title": "API latency, median",
+          "metric": "ms",
+          "unit": "ms",
+          "decimals": 1,
+          "bars": [
+            {
+              "label": "/v1/diagnose",
+              "value": 2.1
+            },
+            {
+              "label": "/v1/search",
+              "value": 3.7
+            },
+            {
+              "label": "/v1/ask (extractive answer)",
+              "value": 3.9
+            },
+            {
+              "label": "/v1/agent/runs (scripted)",
+              "value": 17.5,
+              "note": "no LLM time"
+            }
+          ]
+        },
+        {
+          "title": "API latency, 95th percentile",
+          "metric": "ms",
+          "unit": "ms",
+          "decimals": 1,
+          "bars": [
+            {
+              "label": "/v1/diagnose",
+              "value": 2.5
+            },
+            {
+              "label": "/v1/search",
+              "value": 4.8
+            },
+            {
+              "label": "/v1/ask (extractive answer)",
+              "value": 4.4
+            },
+            {
+              "label": "/v1/agent/runs (scripted)",
+              "value": 19.7
+            }
+          ]
+        },
+        {
+          "title": "Answers without an LLM (36 questions)",
+          "metric": "share",
+          "bars": [
+            {
+              "label": "Citations that point to a retrieved record",
+              "value": 1.0,
+              "best": true
+            },
+            {
+              "label": "Answers citing a ticket of the correct fault",
+              "value": 0.972
+            }
+          ]
+        }
+      ]
     }
   ]
 }

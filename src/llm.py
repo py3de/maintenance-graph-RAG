@@ -1,7 +1,7 @@
 """Answer generation. Pluggable: Anthropic, OpenAI, Ollama (local) or no LLM.
 
-Pick with env var LLM_PROVIDER = anthropic | openai | ollama | none
-(default: anthropic if ANTHROPIC_API_KEY is set, else openai if OPENAI_API_KEY, else none).
+Pick with env var LLM_PROVIDER = gemini | anthropic | openai | ollama | none
+(default: gemini if GEMINI_API_KEY is set, else anthropic, else openai, else none).
 Model via LLM_MODEL. Without an LLM an extractive, fully grounded answer is built.
 """
 from __future__ import annotations
@@ -25,6 +25,8 @@ def _provider() -> str:
     p = os.getenv("LLM_PROVIDER")
     if p:
         return p.lower()
+    if os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"):
+        return "gemini"
     if os.getenv("ANTHROPIC_API_KEY"):
         return "anthropic"
     if os.getenv("OPENAI_API_KEY"):
@@ -41,10 +43,24 @@ def build_context(docs: list[dict]) -> str:
 
 def generate(question: str, docs: list[dict]) -> tuple[str, str]:
     """Return (answer, provider_used)."""
+    from . import tracing
+
+    with tracing.span("answer.generate", kind="generation", input=question, docs=[d["id"] for d in docs]) as sp:
+        answer, provider = _generate(question, docs)
+        sp.update(output=answer, model=provider)
+    return answer, provider
+
+
+def _generate(question: str, docs: list[dict]) -> tuple[str, str]:
     provider = _provider()
     context = build_context(docs)
     user = f"Maintenance records:\n\n{context}\n\nQuestion: {question}"
     try:
+        if provider == "gemini":
+            from .agents.llm import GeminiChat
+
+            turn = GeminiChat(os.getenv("LLM_MODEL") or None).chat(SYSTEM_PROMPT, [{"role": "user", "content": user}], [])
+            return turn.text, provider
         if provider == "anthropic":
             import anthropic
 
@@ -76,6 +92,8 @@ def generate(question: str, docs: list[dict]) -> tuple[str, str]:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 return json.loads(resp.read())["message"]["content"], provider
     except Exception as exc:  # fall back rather than fail the whole request
+        if type(exc).__name__ == "QuotaExhausted":
+            raise  # a used-up daily quota must be visible, not hidden behind a fallback answer
         return extractive_answer(docs) + f"\n\n_(LLM call failed: {exc}; showing extractive answer)_", "none"
     return extractive_answer(docs), "none"
 

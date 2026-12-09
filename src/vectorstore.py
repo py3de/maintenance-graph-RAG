@@ -79,12 +79,27 @@ class QdrantStore:
         self.models = models
         if location.startswith("http"):
             self.client = QdrantClient(url=location)
+            self._wait_for_server(location)
         elif location == ":memory:":
             self.client = QdrantClient(location=":memory:")
         else:
             self.client = QdrantClient(path=location)
         self.collection = collection
         self.location = location
+
+    def _wait_for_server(self, location: str, timeout: float = 60.0) -> None:
+        """A Qdrant server started next to the app (docker compose) may need a few seconds."""
+        import time
+
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                self.client.get_collections()
+                return
+            except Exception as exc:
+                if time.monotonic() > deadline:
+                    raise ConnectionError(f"Qdrant at {location} not reachable after {timeout:.0f}s: {exc}") from exc
+                time.sleep(2)
 
     def add(self, ids, vectors, payloads=None, sparse=None):
         m = self.models
@@ -139,3 +154,4 @@ def make_store(cfg: dict):
     if backend == "qdrant":
         return QdrantStore(cfg.get("location") or ":memory:", cfg.get("collection") or "maintenance")
     raise ValueError(f"Unknown vector store backend: {backend}")
+

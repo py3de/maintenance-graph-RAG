@@ -8,5 +8,9 @@ streamlit
 duckdb
 langgraph>=1.0
 google-genai
+fastapi>=0.115
+uvicorn>=0.30
+httpx
+langfuse>=3
 # Real embedding models and rerankers: pip install -r requirements-models.txt
 # LLM answers (pick one): anthropic | openai

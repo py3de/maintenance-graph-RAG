@@ -1,0 +1,63 @@
+# Whole stack with one command:   docker compose up --build
+#   API      http://localhost:8000/docs
+#   App      http://localhost:8501
+#   Qdrant   http://localhost:6333/dashboard
+#   Neo4j    http://localhost:7474   (only with: docker compose --profile graph up)
+# Settings come from .env (copy .env.example). API_KEYS is required.
+name: maintenance-graph-rag
+
+services:
+  api:
+    build: .
+    image: maintenance-graph-rag:latest
+    env_file: [{path: .env, required: false}]
+    environment:
+      API_KEYS: ${API_KEYS:?set API_KEYS in .env, e.g. tech-secret-1:technician:anna,review-secret-1:reviewer:max}
+      RAG_PRESET: qdrant-offline                  # Qdrant: sparse BM25 + LSA dense vectors + graph
+      RAG_VECTOR_STORE__LOCATION: http://qdrant:6333
+      TICKETS_FILE: /app/state/tickets_out.jsonl
+      AUDIT_FILE: /app/state/agent_audit.jsonl
+      TRACE_FILE: /app/state/traces.jsonl
+    ports: ["8000:8000"]
+    volumes:
+      - state:/app/state
+    depends_on:
+      qdrant: {condition: service_started}
+    restart: unless-stopped
+
+  app:
+    build: .                            # same image as the API (cached), started as the Streamlit app
+    image: maintenance-graph-rag:latest
+    depends_on:
+      api: {condition: service_healthy}
+    environment:
+      API_URL: http://api:8000
+      API_KEY: ${APP_API_KEY:-}          # optional default key for the app; users can type their own
+    command: ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true"]
+    ports: ["8501:8501"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=4)"]
+      interval: 30s
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports: ["6333:6333"]
+    volumes: [qdrant:/qdrant/storage]
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5
+    profiles: [graph]
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-password123}
+    ports: ["7474:7474", "7687:7687"]
+    volumes: [neo4j:/data]
+
+volumes:
+  state:
+  qdrant:
+  neo4j:
+
+
+  

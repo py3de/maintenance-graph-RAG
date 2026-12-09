@@ -371,7 +371,7 @@ function renderResults(){
   $('#rst').textContent=p.finding;
   $('#rss').textContent=`Phase ${p.phase}: ${p.title}. Highlighted bars are the best setup in each chart.`;
   $('#rcs').innerHTML=p.charts.map(c=>{const mx=Math.max(...c.bars.map(b=>b.value),1e-9);
-    return `<div class="rc"><h4>${esc(c.title)}</h4>${c.bars.map(b=>`<div class="rb ${b.best?'best':''}"><div class="l"><span>${esc(b.label)}${b.note?' · '+esc(b.note):''}</span><span class="num">${b.value.toFixed(3)}</span></div><div class="tr"><i data-w="${(b.value/Math.max(mx,1)*100).toFixed(1)}"></i></div></div>`).join('')}</div>`;}).join('');
+    return `<div class="rc"><h4>${esc(c.title)}</h4>${c.bars.map(b=>`<div class="rb ${b.best?'best':''}"><div class="l"><span>${esc(b.label)}${b.note?' · '+esc(b.note):''}</span><span class="num">${b.value.toFixed(c.decimals??3)}${c.unit?' '+esc(c.unit):''}</span></div><div class="tr"><i data-w="${(b.value/Math.max(mx,1)*100).toFixed(1)}"></i></div></div>`).join('')}</div>`;}).join('');
   $('#rsrc').textContent=`Source: ${p.source}. Measured on the synthetic dataset; see the README for caveats.`;
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#rcs .tr i').forEach(i=>i.style.width=i.dataset.w+'%')));
 }

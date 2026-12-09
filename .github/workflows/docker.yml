@@ -1,0 +1,62 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t app:test .
+
+      - name: Start the API container
+        run: |
+          docker run -d --name api -p 8000:8000 \
+            -e API_KEYS="ci-technician-key:technician:ci,ci-reviewer-key:reviewer:ci" \
+            -e RATE_LIMIT_PER_MINUTE=1000 -e AGENT_RATE_LIMIT_PER_MINUTE=1000 app:test
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' api)" = healthy ] && break
+            curl -fs localhost:8000/health >/dev/null && break
+            sleep 2
+          done
+          curl -fs localhost:8000/ready
+
+      - name: Smoke test (keys, roles, search, agent)
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8000/v1/search -H 'Content-Type: application/json' -d '{"question":"leak at ST40"}')" = 401
+          curl -fs -X POST localhost:8000/v1/search -H 'X-API-Key: ci-technician-key' -H 'Content-Type: application/json' \
+            -d '{"question":"Leak at ST40 after seal change","k":3}'
+          curl -fs -X POST localhost:8000/v1/agent/runs -H 'X-API-Key: ci-technician-key' -H 'Content-Type: application/json' \
+            -d '{"question":"ST40 stopped with a machine failure, what is the cause?"}'
+
+      - name: Latency against the container
+        run: |
+          docker exec api python -m eval.api_latency --url http://localhost:8000 --key ci-technician-key -n 10 | tee latency.log
+          echo '### API latency (container)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"; cat latency.log >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Container logs
+        if: failure()
+        run: docker logs api
+
+      - name: Push to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          IMAGE_LC=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          docker tag app:test "$IMAGE_LC:latest"
+          docker tag app:test "$IMAGE_LC:${GITHUB_SHA::7}"
+          docker push "$IMAGE_LC:latest"
+          docker push "$IMAGE_LC:${GITHUB_SHA::7}"

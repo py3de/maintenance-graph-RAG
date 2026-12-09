@@ -29,3 +29,6 @@ data/tickets_out.jsonl
 data/agent_audit.jsonl
 eval/agent_eval_*.json
 !.env.example
+data/traces.jsonl
+eval/answer_quality_*.json
+eval/api_latency.json

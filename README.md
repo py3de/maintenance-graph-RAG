@@ -200,6 +200,59 @@ python -m eval.agent_eval --llm gemini             # full run, plus 12 text-to-S
 The free tier allows about 20 requests per model per day; when it runs out the evaluation stops and saves what it has.
 ```
 
+## Production: API, Docker, tracing, answer quality
+
+The project runs as a **service**: a REST API that other tools can call, packaged with Docker, with
+access control, rate limits, tracing and answer-quality checks.
+
+- **API** (`src/api/main.py`, FastAPI): `/v1/search`, `/v1/ask`, `/v1/diagnose`, `/v1/agent/runs` and
+  `/v1/agent/runs/{id}/decision`; interactive docs at `/docs`. `/health` and `/ready` for monitoring.
+- **Access:** every `/v1` call needs an `X-API-Key`. Keys have a role: a **technician** can search and run
+  the agent, only a **reviewer** can approve or reject a ticket (the approver's name is stored on the ticket).
+  Inputs are length-checked, and each key is rate-limited (60 requests and 10 agent runs per minute).
+- **Docker:** `docker compose up --build` starts the API, the Streamlit app (now a client of the API),
+  Qdrant as a server, and optionally Neo4j (`--profile graph`). The container runs as a non-root user and
+  has a health check.
+- **Tracing** (`src/tracing.py`): every request, model call and tool call becomes a span with time, tokens
+  and errors. With `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` set, the spans go to **Langfuse**; otherwise
+  to `data/traces.jsonl`. Each response carries an `X-Trace-Id` header to find its trace.
+- **Answer quality** (`eval/answer_quality.py`): faithfulness (share of answer statements supported by the
+  retrieved records) and answer relevancy, following the RAGAS definitions with an LLM as judge, plus
+  citation checks that need no LLM.
+- **CI:** a second workflow builds the image, starts it, smoke-tests keys, roles, search and the agent,
+  measures latency against the container, and publishes the image to GitHub's container registry on `main`.
+
+### Results
+
+| Endpoint (in-process, scripted agent) | Median | 95th percentile |
+|---|---|---|
+| `/v1/search` | 3.7 ms | 4.8 ms |
+| `/v1/diagnose` | 2.1 ms | 2.5 ms |
+| `/v1/ask` (extractive answer) | 3.9 ms | 4.4 ms |
+| `/v1/agent/runs` | 17.5 ms | 19.7 ms |
+
+The service loads in about 0.2 s with the default config. With a real LLM the agent's time is dominated
+by the model and, on the free tier, by its rate limits (Phase 4 measured about 2.5 minutes per question).
+
+Answers without an LLM (36 questions): **every citation points to a retrieved record (1.000)** and
+**97% cite a ticket of the correct fault** (0.972). Faithfulness and relevancy need an LLM judge:
+
+```bash
+python -m eval.answer_quality --llm gemini --limit 8   # 2 requests per question: fits the free tier
+```
+
+### Run the stack
+
+```bash
+cp .env.example .env                 # set API_KEYS (and GEMINI_API_KEY for a real agent)
+docker compose up --build            # API :8000/docs · app :8501 · Qdrant :6333
+curl -X POST localhost:8000/v1/search -H "X-API-Key: <technician key>" \
+     -H "Content-Type: application/json" -d '{"question": "Leak at ST40 after seal change"}'
+python -m eval.api_latency --url http://localhost:8000 --key <technician key>
+```
+
+Without Docker: `uvicorn src.api.main:app --port 8000` (API_KEYS must be set).
+
 ## Run it
 
 ```bash
@@ -269,7 +322,10 @@ src/graphdb.py            Neo4j Cypher export, loader and queries
 src/agents/               LLM layer (Gemini default), tools, DuckDB sensor tools, LangGraph agent
 data/sensor_data.py       AI4I 2020 download / rule-based generation, mapped onto stations
 data/extractions/         GLiNER spans and e5 link table computed in the browser
-src/llm.py                prompt, providers, extractive fallback
+src/llm.py                prompt, providers (Gemini, Claude, OpenAI, Ollama), extractive fallback
+src/api/                  FastAPI service (keys, roles, rate limits) and the HTTP client the app uses
+src/tracing.py            spans for requests, model and tool calls → Langfuse or data/traces.jsonl
+Dockerfile, docker-compose.yml   container image and the full stack
 src/pipeline.py           MaintenanceRAG: load → index → retrieve → answer
 eval/                     labelled queries, evaluate.py (quality gate), ablation.py, baseline.json
 tests/                    unit and pipeline tests (pytest)
@@ -292,6 +348,5 @@ dashboard.html            standalone build of the dashboard
 
 - **LLM-assisted ontology building:** extract candidate entities with an LLM, have an expert approve them
   (semi-automatic KG construction instead of hand-written synonyms).
-- **RAGAS** metrics for answer faithfulness, not just retrieval.
 - **Close the feedback loop:** turn 👎 answers into new synonyms / corrected links in the ontology.
 - **Time-aware retrieval:** weight recent incidents higher; detect recurring faults per station.
