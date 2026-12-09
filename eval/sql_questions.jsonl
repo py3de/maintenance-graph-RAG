@@ -1,0 +1,12 @@
+{"qid": "Q01", "question": "How many machine failures were recorded at each station? Return station and count.", "sql": "SELECT station, sum(machine_failure) AS failures FROM sensor_readings GROUP BY station"}
+{"qid": "Q02", "question": "Which station had the most tool wear failures (TWF)? Return the station and the number.", "sql": "SELECT station, sum(twf) AS n FROM sensor_readings GROUP BY station ORDER BY n DESC LIMIT 1"}
+{"qid": "Q03", "question": "What is the average torque in Nm at ST20, rounded to 1 decimal?", "sql": "SELECT round(avg(torque_nm), 1) FROM sensor_readings WHERE station = 'ST20'"}
+{"qid": "Q04", "question": "How many heat dissipation failures happened in total?", "sql": "SELECT sum(hdf) FROM sensor_readings"}
+{"qid": "Q05", "question": "What was the maximum tool wear in minutes at ST60?", "sql": "SELECT max(tool_wear_min) FROM sensor_readings WHERE station = 'ST60'"}
+{"qid": "Q06", "question": "How many failures of any kind occurred in March 2025?", "sql": "SELECT sum(machine_failure) FROM sensor_readings WHERE ts >= '2025-03-01' AND ts < '2025-04-01'"}
+{"qid": "Q07", "question": "For each product type (L, M, H), how many overstrain failures were there? Return type and count.", "sql": "SELECT product_type, sum(osf) AS n FROM sensor_readings GROUP BY product_type"}
+{"qid": "Q08", "question": "What is the average rotational speed in rpm of records with a power failure, rounded to whole rpm?", "sql": "SELECT round(avg(rpm)) FROM sensor_readings WHERE pwf = 1"}
+{"qid": "Q09", "question": "How many records at ST40 have a difference between process and air temperature below 8.6 K?", "sql": "SELECT count(*) FROM sensor_readings WHERE station = 'ST40' AND process_temp_k - air_temp_k < 8.6"}
+{"qid": "Q10", "question": "When was the last recorded machine failure at ST10? Return the timestamp.", "sql": "SELECT max(ts) FROM sensor_readings WHERE station = 'ST10' AND machine_failure = 1"}
+{"qid": "Q11", "question": "What share of all records are failures, as a percentage rounded to 2 decimals?", "sql": "SELECT round(100.0 * avg(machine_failure), 2) FROM sensor_readings"}
+{"qid": "Q12", "question": "Which month (YYYY-MM) had the most machine failures, and how many?", "sql": "SELECT strftime(ts, '%Y-%m') AS month, sum(machine_failure) AS n FROM sensor_readings GROUP BY month ORDER BY n DESC LIMIT 1"}

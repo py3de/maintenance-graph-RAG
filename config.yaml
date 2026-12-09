@@ -42,6 +42,12 @@ graph:
   relations: rules          # rules | llm (needs an API key or Ollama; cached in llm_cache)
   llm_cache: data/extractions/relations_llm.json
 
+agent:
+  llm: gemini               # gemini | anthropic | openai | ollama | scripted (no LLM, fixed procedure)
+  model:   # empty = newest Flash model your key can use; or an exact id. Key: GEMINI_API_KEY in .env
+  max_steps: 6
+  sensors: true             # give the agent the machine-data tools
+
 # Presets override the values above. "ablation: true" puts a preset in the ablation table.
 presets:
   baseline:

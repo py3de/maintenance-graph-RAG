@@ -11,7 +11,7 @@ It follows the approach described in recent industrial research on Graph RAG for
 gaps, German/English mixes and cause chains, so a **knowledge graph built from a maintenance ontology**
 is fused with keyword and vector search.
 
-> All data is synthetic (a fictional fuel-injector assembly line with stations ST10–ST60).
+> Tickets and manuals are synthetic (a fictional fuel-injector assembly line with stations ST10–ST60); the machine data is the real AI4I 2020 dataset (UCI, CC BY 4.0).
 > It contains no real company information.
 
 ## Architecture
@@ -150,6 +150,56 @@ Next step for better numbers: `pip install gliner` and run `python -m eval.kg_ex
 on a computer (multilingual GLiNER plus multilingual-e5-large linking), and `graph.relations: llm` with an
 API key or Ollama for relation extraction.
 
+## Agents and machine data
+
+A LangGraph diagnosis agent combines the RAG, the causal graph and **machine data**, and drafts a
+maintenance ticket that is saved **only after a person approves it**.
+
+- **Machine data** (`data/sensor_data.py`, `src/agents/sensors.py`): the AI4I 2020 Predictive Maintenance
+  dataset (10,000 records: temperatures, speed, torque, tool wear, five failure modes) mapped onto stations
+  ST10–ST60 and loaded into DuckDB. `python data/sensor_data.py --download` fetches the real CSV from UCI;
+  without it, records are generated from the dataset's documented failure rules (used in CI).
+- **Tools** (`src/agents/tools.py`): ticket search, causal-graph diagnosis, failure indicators around a time,
+  failure lists, station summaries, and **read-only text-to-SQL** (one SELECT; writes and file access are
+  blocked, DuckDB's configuration is locked).
+- **Agent** (`src/agents/graph.py`): the model decides which tools to call (max 6 steps), answers in a fixed
+  JSON format, drafts a ticket, and **pauses** with LangGraph's `interrupt()` until Approve or Reject.
+  Every model turn, tool call and decision goes to an audit log (`data/agent_audit.jsonl`).
+- **LLMs** (`src/agents/llm.py`): **Gemini** (default, free tier), Claude, OpenAI, Ollama, or a scripted
+  stand-in for tests; automatic retry with backoff on rate limits.
+- **App:** *Agent* view with audit trail and Approve / Reject buttons.
+
+### Results (scripted stand-in)
+
+`python -m eval.agent_eval`: 24 machine stops where only the sensor data reveals the cause, plus 16 text questions.
+
+| Agent | Machine stops | Text questions | Tool calls / question |
+|---|---|---|---|
+| Text and graph only | 0.083 | 0.875 | 2.0 |
+| With machine-data tools | **1.000** | 0.875 | 2.6 |
+
+Measured on the real AI4I 2020 data (10,000 records; 339 failures: TWF 46, HDF 115, PWF 95, OSF 98, RNF 19).
+The scripted agent follows a fixed procedure, so this is an upper bound. The real test is whether an LLM chooses the right tools by itself. A first run with **Gemini Flash** (free tier,
+agent with machine data, 3 machine-stop and 3 text questions):
+
+| Agent | Machine stops | Text questions | Model steps | Tool calls | Median time / question |
+|---|---|---|---|---|---|
+| Gemini Flash, with machine-data tools | 3/3 | 3/3 | 3.8 | 4.3 | 149 s |
+
+Six questions are too few for a firm accuracy figure. Gemini uses more steps than the scripted procedure
+(3.8 vs 2.0) because it checks more evidence before answering. The time is mostly free-tier rate-limit waits,
+not model speed. To run it yourself:
+
+```bash
+cp .env.example .env        # add GEMINI_API_KEY from Google AI Studio
+python -m src.agents.llm --list               # models your key can use; the newest Flash one is picked
+python -m eval.agent_eval --llm gemini --agents sensors --limit 3 --no-sql   # ~20 requests: fits one day's free tier
+python -m eval.agent_eval --llm gemini --limit 8   # small run to save free-tier quota
+python -m eval.agent_eval --llm gemini             # full run, plus 12 text-to-SQL questions (needs a paid key)
+
+The free tier allows about 20 requests per model per day; when it runs out the evaluation stops and saves what it has.
+```
+
 ## Run it
 
 ```bash
@@ -216,6 +266,8 @@ src/extraction.py         GLiNER / precomputed extraction, entity linking, graph
 src/review.py             expert review queue for candidates (approve / re-point / reject)
 src/relations.py          relation extraction (rules or LLM) and the causal graph (multi-hop, recurring)
 src/graphdb.py            Neo4j Cypher export, loader and queries
+src/agents/               LLM layer (Gemini default), tools, DuckDB sensor tools, LangGraph agent
+data/sensor_data.py       AI4I 2020 download / rule-based generation, mapped onto stations
 data/extractions/         GLiNER spans and e5 link table computed in the browser
 src/llm.py                prompt, providers, extractive fallback
 src/pipeline.py           MaintenanceRAG: load → index → retrieve → answer
