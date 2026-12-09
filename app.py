@@ -148,8 +148,13 @@ if view == "Agent":
     has_key = bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY"))
     options = ["gemini", "anthropic", "openai", "ollama", "scripted"]
     default = acfg.get("llm", "gemini") if has_key or acfg.get("llm") == "ollama" else "scripted"
-    provider = st.sidebar.selectbox("Agent LLM", options, index=options.index(default))
-    use_sensors = st.sidebar.checkbox("Machine-data tools", value=acfg.get("sensors", True))
+    api_url = os.getenv("API_URL")
+    if api_url:  # the app is a client of the API service (docker compose)
+        api_key = st.sidebar.text_input("Your API key", os.getenv("API_KEY", ""), type="password",
+                                        help="A technician key can run the agent; approving needs a reviewer key.")
+    else:
+        provider = st.sidebar.selectbox("Agent LLM", options, index=options.index(default))
+        use_sensors = st.sidebar.checkbox("Machine-data tools", value=acfg.get("sensors", True))
 
     @st.cache_resource
     def get_agent(provider: str, sensors: bool):
@@ -157,20 +162,37 @@ if view == "Agent":
         return DiagnosisAgent(llm, Toolbox(rag, SensorDB() if sensors else None), max_steps=acfg.get("max_steps", 6))
 
     st.title("Diagnosis agent")
-    if provider != "scripted" and not has_key and provider != "ollama":
-        st.warning("No API key found. Put GEMINI_API_KEY=... in a .env file in the project folder, or choose 'scripted'.")
-    try:
-        agent = get_agent(provider, use_sensors)
-    except Exception as exc:
-        st.error(f"Could not start the {provider} model: {exc}")
-        st.stop()
-    st.caption(f"Model: {agent.llm.name} · tools: {', '.join(t['name'] for t in agent.tools.specs)}")
+    if api_url:
+        from src.api.client import APIError, RemoteAgent
+
+        if not api_key.strip():
+            st.info("Enter your API key in the sidebar: a technician key runs the agent, a reviewer key can also "
+                    "approve tickets. Keys are set in API_KEYS in the .env file.")
+            st.stop()
+        try:
+            agent = RemoteAgent(api_url, api_key)
+        except Exception as exc:
+            st.error(f"API at {api_url} not reachable: {exc}")
+            st.stop()
+    else:
+        if provider != "scripted" and not has_key and provider != "ollama":
+            st.warning("No API key found. Put GEMINI_API_KEY=... in a .env file in the project folder, or choose 'scripted'.")
+        try:
+            agent = get_agent(provider, use_sensors)
+        except Exception as exc:
+            st.error(f"Could not start the {provider} model: {exc}")
+            st.stop()
+    APIErr = APIError if api_url else RuntimeError
+    st.caption(f"Model: {agent.llm.name} · tools: {', '.join(t['name'] for t in agent.tools.specs)}") 
     db_hint = SensorDB().failures("ST40", limit=2)
     example = f"ST40 stopped with a machine failure on {db_hint[1]['ts']}. What is the most likely cause?" if len(db_hint) > 1 else ""
     q = st.text_input("Question", example)
     if st.button("Run agent", type="primary") and q:
         with st.spinner("Agent working…"):
-            st.session_state.agent_state = agent.start(q)
+            try:
+                st.session_state.agent_state = agent.start(q)
+            except APIErr as exc:
+                st.error(f"API: {exc}")
     s = st.session_state.get("agent_state")
     if s:
         r = s["result"]
@@ -198,16 +220,23 @@ if view == "Agent":
             title = st.text_input("Title", t["title"])
             action = st.text_area("Recommended action", t["recommended_action"])
             a1, a2 = st.columns(2)
-            if a1.button("Approve and save", type="primary"):
-                st.session_state.agent_state = agent.resume(s["thread_id"], {"decision": "approve", "edits": {"title": title, "recommended_action": action}})
-                st.rerun()
-            if a2.button("Reject"):
-                st.session_state.agent_state = agent.resume(s["thread_id"], "reject")
-                st.rerun()
+            try:
+                if a1.button("Approve and save", type="primary"):
+                    st.session_state.agent_state = agent.resume(s["thread_id"], {"decision": "approve", "edits": {"title": title, "recommended_action": action}})
+                    st.rerun()
+                if a2.button("Reject"):
+                    st.session_state.agent_state = agent.resume(s["thread_id"], "reject")
+                    st.rerun()
+            except APIErr as exc:
+                st.error(f"API: {exc}")
         elif s.get("decision"):
             (st.success if s["decision"] == "approve" else st.info)(
                 f"Ticket {s['ticket']['id']} " + ("saved to data/tickets_out.jsonl." if s["decision"] == "approve" else "discarded."))
-    saved = TicketStore().all()
+    try:
+        saved = agent.tickets() if api_url else TicketStore().all()
+    except APIErr as exc:
+        saved = []
+        st.error(f"API: {exc}. Check the key in the sidebar.")
     if saved:
         st.subheader("Approved tickets")
         st.dataframe([{k: t[k] for k in ("id", "station", "cause", "title", "approved_at")} for t in saved], width="stretch")
