@@ -1,0 +1,41 @@
+name: Dashboard (Hugging Face Space)
+
+# Publishes dashboard.html to a free Hugging Face Static Space on every push to main that changes it.
+# Needs: repository secret HF_TOKEN (Hugging Face token with write access) and
+#        repository variable HF_SPACE_ID, e.g. py3de/maintenance-graph-rag
+on:
+  push:
+    branches: [main]
+    paths: [dashboard.html, scripts/publish_hf_space.py, .github/workflows/hf-space.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hf-space
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Hugging Face client
+        run: pip install "huggingface_hub>=0.30"
+      - name: Publish
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE_ID" ]; then
+            echo "::warning::Set the HF_TOKEN secret and the HF_SPACE_ID variable to publish the dashboard."
+            exit 0
+          fi
+          python scripts/publish_hf_space.py --space "$HF_SPACE_ID"
+          echo "Dashboard: https://huggingface.co/spaces/$HF_SPACE_ID" >> "$GITHUB_STEP_SUMMARY"
