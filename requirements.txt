@@ -5,5 +5,8 @@ rank_bm25
 pyyaml
 qdrant-client>=1.10
 streamlit
+duckdb
+langgraph>=1.0
+google-genai
 # Real embedding models and rerankers: pip install -r requirements-models.txt
 # LLM answers (pick one): anthropic | openai
