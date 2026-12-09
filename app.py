@@ -4,6 +4,7 @@ Views (sidebar):
   * Dashboard           - the interactive dashboard (same as dashboard.html), built from the current data
   * Diagnose            - multi-hop answers from the causal graph, upstream causes, recurring faults
   * Graph review        - approve, re-point or reject model-proposed synonyms and entities
+  * Agent               - diagnosis agent with machine data; tickets are saved only after approval
   * Python engine + LLM - runs the Python pipeline, can use real embeddings and an LLM, logs feedback
 """
 import json
@@ -18,7 +19,7 @@ from src.pipeline import MaintenanceRAG
 st.set_page_config(page_title="Maintenance Graph RAG", layout="wide")
 FEEDBACK = Path(__file__).parent / "data" / "feedback.jsonl"
 
-view = st.sidebar.radio("View", ["Dashboard", "Diagnose", "Graph review", "Python engine + LLM"], index=0)
+view = st.sidebar.radio("View", ["Dashboard", "Diagnose", "Graph review", "Agent", "Python engine + LLM"], index=0)
 
 if view == "Dashboard":
     @st.cache_data
@@ -132,6 +133,84 @@ if view == "Graph review":
             if c2.button("Reject", key=f"r{rec['id']}"):
                 store.decide(rec["id"], "rejected"); store.save(); st.rerun()
     st.caption("Approved synonyms are applied the next time the pipeline loads: use 'Clear cache' in the ⋮ menu, or restart.")
+    st.stop()
+
+if view == "Agent":
+    import os
+
+    from src.agents.graph import DiagnosisAgent, TicketStore
+    from src.agents.llm import load_dotenv, make_chat
+    from src.agents.sensors import SensorDB
+    from src.agents.tools import Toolbox
+
+    load_dotenv()
+    acfg = rag.settings.get("agent", {})
+    has_key = bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY"))
+    options = ["gemini", "anthropic", "openai", "ollama", "scripted"]
+    default = acfg.get("llm", "gemini") if has_key or acfg.get("llm") == "ollama" else "scripted"
+    provider = st.sidebar.selectbox("Agent LLM", options, index=options.index(default))
+    use_sensors = st.sidebar.checkbox("Machine-data tools", value=acfg.get("sensors", True))
+
+    @st.cache_resource
+    def get_agent(provider: str, sensors: bool):
+        llm = make_chat(provider, acfg.get("model") if provider == "gemini" else None)
+        return DiagnosisAgent(llm, Toolbox(rag, SensorDB() if sensors else None), max_steps=acfg.get("max_steps", 6))
+
+    st.title("Diagnosis agent")
+    if provider != "scripted" and not has_key and provider != "ollama":
+        st.warning("No API key found. Put GEMINI_API_KEY=... in a .env file in the project folder, or choose 'scripted'.")
+    try:
+        agent = get_agent(provider, use_sensors)
+    except Exception as exc:
+        st.error(f"Could not start the {provider} model: {exc}")
+        st.stop()
+    st.caption(f"Model: {agent.llm.name} · tools: {', '.join(t['name'] for t in agent.tools.specs)}")
+    db_hint = SensorDB().failures("ST40", limit=2)
+    example = f"ST40 stopped with a machine failure on {db_hint[1]['ts']}. What is the most likely cause?" if len(db_hint) > 1 else ""
+    q = st.text_input("Question", example)
+    if st.button("Run agent", type="primary") and q:
+        with st.spinner("Agent working…"):
+            st.session_state.agent_state = agent.start(q)
+    s = st.session_state.get("agent_state")
+    if s:
+        r = s["result"]
+        st.subheader("Diagnosis")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Cause", (r.get("cause") or "not determined").replace("_", " "))
+        c2.metric("Station", r.get("station") or "–")
+        c3.metric("Confidence", f"{r.get('confidence') or 0:.0%}")
+        st.write(r.get("answer", ""))
+        if r.get("evidence"):
+            st.markdown("**Evidence**\n" + "\n".join(f"- {e}" for e in r["evidence"]))
+        st.caption(f"{r.get('steps')} model steps · {r.get('tool_calls')} tool calls")
+        with st.expander("Audit trail: every step the agent took", expanded=False):
+            for e in s["audit"]:
+                if e["type"] == "tool":
+                    st.markdown(f"**Tool `{e['tool']}`** {json.dumps(e['args'], ensure_ascii=False)} · {e['ms']} ms" + (f" · error: {e['error']}" if e["error"] else ""))
+                    st.code(e["result"][:400], language="json")
+                elif e["type"] == "model":
+                    st.markdown(f"**Model** ({e['ms']} ms): " + (", ".join(c["name"] for c in e["tool_calls"]) or "final answer"))
+                else:
+                    st.markdown(f"**{e['type'].replace('_', ' ')}**")
+        if s.get("waiting_for_approval"):
+            t = s["ticket"]
+            st.subheader("Ticket draft: needs your approval")
+            title = st.text_input("Title", t["title"])
+            action = st.text_area("Recommended action", t["recommended_action"])
+            a1, a2 = st.columns(2)
+            if a1.button("Approve and save", type="primary"):
+                st.session_state.agent_state = agent.resume(s["thread_id"], {"decision": "approve", "edits": {"title": title, "recommended_action": action}})
+                st.rerun()
+            if a2.button("Reject"):
+                st.session_state.agent_state = agent.resume(s["thread_id"], "reject")
+                st.rerun()
+        elif s.get("decision"):
+            (st.success if s["decision"] == "approve" else st.info)(
+                f"Ticket {s['ticket']['id']} " + ("saved to data/tickets_out.jsonl." if s["decision"] == "approve" else "discarded."))
+    saved = TicketStore().all()
+    if saved:
+        st.subheader("Approved tickets")
+        st.dataframe([{k: t[k] for k in ("id", "station", "cause", "title", "approved_at")} for t in saved], width="stretch")
     st.stop()
 
 st.title("Python engine + LLM")
