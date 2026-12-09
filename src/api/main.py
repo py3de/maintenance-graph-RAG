@@ -9,6 +9,10 @@ Access: every /v1 call needs an X-API-Key header. Keys and roles come from API_K
 
 Limits: RATE_LIMIT_PER_MINUTE (default 60) per key, AGENT_RATE_LIMIT_PER_MINUTE (default 10) for agent runs.
 Agent LLM: AGENT_LLM (gemini | anthropic | openai | ollama | scripted), default gemini if GEMINI_API_KEY is set.
+
+Public demo: DEMO_MODE=1 lets visitors without a key act as technicians (rate-limited per IP address),
+uses the scripted agent (no LLM key is used, so no cost or quota) unless DEMO_ALLOW_LLM=1, keeps tickets
+in a temporary sandbox, and serves the dashboard at /. Reviewer actions still need a reviewer key.
 """
 from __future__ import annotations
 
@@ -20,9 +24,11 @@ import time
 from collections import OrderedDict, defaultdict, deque
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, Security
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field, field_validator
 
@@ -115,7 +121,8 @@ class Service:
     """Holds the loaded RAG, the agent and the run registry for one API process."""
 
     def __init__(self, rag=None, llm=None, sensors=None, keys: dict[str, Caller] | None = None,
-                 rate_per_min: int | None = None, agent_rate_per_min: int | None = None, max_runs: int = 500):
+                 rate_per_min: int | None = None, agent_rate_per_min: int | None = None, max_runs: int = 500,
+                 demo: bool | None = None):
         from ..agents.graph import DiagnosisAgent, TicketStore
         from ..agents.llm import make_chat
         from ..agents.sensors import SensorDB
@@ -123,19 +130,27 @@ class Service:
         from ..pipeline import MaintenanceRAG
         from pathlib import Path
 
+        import tempfile
+
         t0 = time.perf_counter()
+        self.demo = demo if demo is not None else os.getenv("DEMO_MODE", "").lower() in ("1", "true", "yes")
         self.keys = keys if keys is not None else parse_keys(os.getenv("API_KEYS", ""))
         self.rag = rag or MaintenanceRAG(preset=os.getenv("RAG_PRESET") or None)
         provider = os.getenv("AGENT_LLM") or ("gemini" if os.getenv("GEMINI_API_KEY") else "scripted")
+        if self.demo and os.getenv("DEMO_ALLOW_LLM", "").lower() not in ("1", "true", "yes"):
+            provider = "scripted"  # a public page must never spend the owner's LLM quota
         self.llm = llm or make_chat(provider, os.getenv("AGENT_MODEL") or None)
         self.sensors = sensors or SensorDB()
         root = Path(__file__).resolve().parent.parent.parent
-        self.tickets = TicketStore(Path(os.getenv("TICKETS_FILE", str(root / "data" / "tickets_out.jsonl"))))
+        default_tickets = (Path(tempfile.gettempdir()) / "demo_tickets.jsonl" if self.demo
+                           else root / "data" / "tickets_out.jsonl")
+        self.tickets = TicketStore(Path(os.getenv("TICKETS_FILE", str(default_tickets))))
         audit = os.getenv("AUDIT_FILE", str(root / "data" / "agent_audit.jsonl"))
         self.agent = DiagnosisAgent(self.llm, Toolbox(self.rag, self.sensors), tickets=self.tickets,
                                     audit_path=Path(audit) if audit != "off" else None)
-        self.limit = RateLimiter(rate_per_min or int(os.getenv("RATE_LIMIT_PER_MINUTE", "60")))
-        self.agent_limit = RateLimiter(agent_rate_per_min or int(os.getenv("AGENT_RATE_LIMIT_PER_MINUTE", "10")))
+        self.limit = RateLimiter(rate_per_min or int(os.getenv("RATE_LIMIT_PER_MINUTE", "30" if self.demo else "60")))
+        self.agent_limit = RateLimiter(agent_rate_per_min or int(os.getenv("AGENT_RATE_LIMIT_PER_MINUTE",
+                                                                           "5" if self.demo else "10")))
         self.runs: OrderedDict[str, dict] = OrderedDict()
         self.max_runs = max_runs
         self.agent_lock = threading.Lock()  # one agent run at a time: the sensor DB connection is not shared-safe
@@ -184,9 +199,13 @@ def create_app(service: Service | None = None) -> FastAPI:
         return holder["svc"]
 
     def caller(request: Request, key: str | None = Security(key_header), s: Service = Depends(svc)) -> Caller:
-        if not s.keys:
-            raise HTTPException(503, "no API keys configured (set API_KEYS)")
-        match = next((c for k, c in s.keys.items() if key and hmac.compare_digest(k, key)), None)
+        if s.demo and not key:  # public demo: a visitor without a key is a technician, limited per IP address
+            ip = request.client.host if request.client else "unknown"
+            match = Caller(name="visitor", role="technician", key_id=f"ip:{ip}")
+        else:
+            if not s.keys:
+                raise HTTPException(503, "no API keys configured (set API_KEYS)")
+            match = next((c for k, c in s.keys.items() if key and hmac.compare_digest(k, key)), None)
         if match is None:
             raise HTTPException(401, "missing or invalid X-API-Key", headers={"WWW-Authenticate": "APIKey"})
         wait = s.limit.check(match.key_id)
@@ -211,6 +230,11 @@ def create_app(service: Service | None = None) -> FastAPI:
         return response
 
     # ------------------------------------------------------------------ open
+    @app.get("/", include_in_schema=False)
+    def home():
+        page = Path(__file__).resolve().parent.parent.parent / "dashboard.html"
+        return FileResponse(page) if page.exists() else RedirectResponse("/docs")
+
     @app.get("/health", tags=["ops"])
     def health():
         return {"status": "ok"}
@@ -219,7 +243,7 @@ def create_app(service: Service | None = None) -> FastAPI:
     def ready(s: Service = Depends(svc)):
         return {"ready": True, "documents": len(s.rag.docs), "retrieval": s.rag.describe(),
                 "methods": sorted(s.rag.retrievers), "agent_llm": s.llm.name, "machine_data": s.sensors.source,
-                "tracing": tracing.backend(), "started": s.started, "load_ms": s.load_ms}
+                "tracing": tracing.backend(), "started": s.started, "load_ms": s.load_ms, "demo": s.demo}
 
     # ------------------------------------------------------------------ technician
     def _method(s: Service, m: str) -> str:

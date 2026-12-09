@@ -1,0 +1,21 @@
+# Render Blueprint: the public demo of the API (free instance).
+# Render → New → Blueprint → pick this repository. It builds the Dockerfile and deploys on every push to main.
+services:
+  - type: web
+    name: maintenance-graph-rag
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass   # deploy only after the GitHub checks pass
+    envVars:
+      - key: DEMO_MODE            # visitors need no key; scripted agent; sandbox tickets
+        value: "1"
+      - key: API_KEYS             # PUBLIC demo reviewer key, shown in the README; protects nothing real
+        value: "public-demo-reviewer:reviewer:demo reviewer"
+      - key: FORWARDED_ALLOW_IPS  # trust Render's proxy so rate limits count per visitor
+        value: "*"
+      - key: TRACING
+        value: local

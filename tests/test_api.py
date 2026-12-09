@@ -112,11 +112,46 @@ def test_requests_are_traced(client, db):
     json.dumps(spans)
 
 
-
-
 def test_keys_tolerate_spaces_case_and_quotes_and_errors_hide_the_key():
     keys = parse_keys('"tech-key-123:technician:andy, review-key-456 : Reviewer : olga"')
     assert {c.name: c.role for c in keys.values()} == {"andy": "technician", "olga": "reviewer"}
     with pytest.raises(ValueError) as e:
         parse_keys("tech-key-123:technician,short:reviewer")
     assert "entry 2" in str(e.value) and "5 characters" in str(e.value) and "short" not in str(e.value).split(":")[-1]
+
+
+@pytest.fixture()
+def demo_client(rag, db, tmp_path, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "must-not-be-used")
+    monkeypatch.delenv("AGENT_LLM", raising=False)
+    monkeypatch.setenv("TICKETS_FILE", str(tmp_path / "demo_tickets.jsonl"))
+    svc = Service(rag=rag, sensors=db, keys=parse_keys("public-demo-reviewer:reviewer:demo reviewer"),
+                  rate_per_min=3, agent_rate_per_min=1000, demo=True)
+    svc.agent.audit_path = None
+    with TestClient(create_app(svc)) as c:
+        yield c
+
+
+def test_demo_visitor_needs_no_key_but_cannot_approve(demo_client, db):
+    assert demo_client.get("/ready").json()["demo"] is True
+    assert demo_client.get("/ready").json()["agent_llm"] == "scripted"           # never the owner's Gemini key
+    run = demo_client.post("/v1/agent/runs", json={"question": stop_question(db)})
+    assert run.status_code == 201 and run.json()["started_by"] == "visitor"
+    tid = run.json()["thread_id"]
+    assert demo_client.post(f"/v1/agent/runs/{tid}/decision", json={"decision": "approve"}).status_code == 403
+    r = demo_client.post(f"/v1/agent/runs/{tid}/decision", json={"decision": "approve"},
+                         headers={"X-API-Key": "public-demo-reviewer"})
+    assert r.status_code == 200 and r.json()["decided_by"] == "demo reviewer"
+    assert demo_client.post("/v1/search", json={"question": "leak"}, headers={"X-API-Key": "wrong-key-000"}).status_code == 401
+
+
+def test_demo_rate_limit_is_per_visitor(demo_client):
+    codes = [demo_client.post("/v1/search", json={"question": "leak at ST40"}).status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 429]
+
+
+def test_home_serves_the_dashboard(client):
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code in (200, 307)
+    if r.status_code == 200:
+        assert "text/html" in r.headers["content-type"]
