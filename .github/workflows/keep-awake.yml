@@ -1,9 +1,11 @@
 name: Keep demo awake
 
-# Pings the two Render services so they don't spin down during a live demo.
-# Off unless the repository variable KEEP_AWAKE_UNTIL is set to a future date/time (UTC), e.g. 2026-12-12T18:00.
-# Render's free tier has 750 instance hours per workspace and month; two services kept awake all month would
-# exceed them and Render would suspend both, so switch it on only around a demo.
+# Pings the two Render services so they don't spin down while people may look at the demo.
+# Off unless one of these repository variables is set:
+#   KEEP_AWAKE_DAILY   every day in Berlin time, e.g. "09:00-15:00" or "Mon-Fri 09:00-15:00"
+#   KEEP_AWAKE_UNTIL   once, until a UTC date/time, e.g. 2026-12-12T14:00
+# Render's free tier has 750 instance hours per workspace and month. A 6-hour daily window for both
+# services uses about 390 of them; a 12-hour one would use all of them and Render would suspend both.
 on:
   schedule:
     - cron: "*/10 * * * *"
@@ -16,15 +18,20 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: vars.KEEP_AWAKE_UNTIL != ''
+    if: vars.KEEP_AWAKE_DAILY != '' || vars.KEEP_AWAKE_UNTIL != ''
     steps:
-      - name: Ping while the demo window is open
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/keep_awake_window.sh
+          sparse-checkout-cone-mode: false
+      - name: Ping while the window is open
         env:
-          UNTIL: ${{ vars.KEEP_AWAKE_UNTIL }}
+          KEEP_AWAKE_DAILY: ${{ vars.KEEP_AWAKE_DAILY }}
+          KEEP_AWAKE_UNTIL: ${{ vars.KEEP_AWAKE_UNTIL }}
         run: |
-          now=$(date -u +%s)
-          until=$(date -u -d "$UNTIL" +%s) || { echo "::error::KEEP_AWAKE_UNTIL is not a date: $UNTIL"; exit 1; }
-          if [ "$now" -gt "$until" ]; then echo "Demo window ended at $UNTIL UTC; not pinging."; exit 0; fi
+          decision=$(bash scripts/keep_awake_window.sh)
+          echo "$decision"
+          case "$decision" in yes*) ;; *) exit 0 ;; esac
           for url in https://maintenance-graph-rag.onrender.com/health https://maintenance-graph-rag-app.onrender.com/_stcore/health; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 "$url" || true)
             echo "$url -> $code"

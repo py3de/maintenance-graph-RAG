@@ -275,9 +275,13 @@ Set-up (once): Render → *New → Blueprint* → this repository (`render.yaml`
 after the checks on `main` pass). Then, in the Render dashboard → *maintenance-graph-rag → Environment*, set the
 secrets `API_KEYS` and `GEMINI_API_KEY`; they are never in the repository.
 
-**Before a live demo:** set the GitHub repository variable `KEEP_AWAKE_UNTIL` to the end of the demo (UTC, e.g.
-`2026-12-12T18:00`). `.github/workflows/keep-awake.yml` then pings both services every 10 minutes until that time.
-Render's free tier has 750 instance hours per workspace and month, so keep the window short.
+**Keeping the demo awake:** `.github/workflows/keep-awake.yml` pings both services every 10 minutes while a
+window set in GitHub repository variables is open:
+- `KEEP_AWAKE_DAILY`: every day in Berlin time, e.g. `09:00-15:00` or `Mon-Fri 09:00-15:00`
+- `KEEP_AWAKE_UNTIL`: once, until a UTC date/time, e.g. `2026-12-12T14:00`
+
+Render's free tier has 750 instance hours per workspace and month: a 6-hour daily window for both services uses
+about 390, a 12-hour one would use them all and Render would suspend both services until the next month.
 
 ## Run it
 
