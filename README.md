@@ -2,9 +2,7 @@
 
 ![CI](https://github.com/py3de/maintenance-graph-RAG/actions/workflows/ci.yml/badge.svg)
 
-**Live demo:** [dashboard on Hugging Face](https://huggingface.co/spaces/labelHugg23/maintenance-graph-RAG)
-[app with the agent](https://maintenance-graph-rag-app.onrender.com)
-[API with interactive docs on Render](https://maintenance-graph-rag.onrender.com/docs) (no key needed; the API wakes up in about a minute after a quiet period)
+**Live demo:** [dashboard on Hugging Face](https://huggingface.co/spaces/labelHugg23/maintenance-graph-RAG) · [app with the agent](https://maintenance-graph-rag-app.onrender.com) · [API with interactive docs on Render](https://maintenance-graph-rag.onrender.com/docs) (no key needed; the API wakes up in about a minute after a quiet period)
 
 A working retrieval-augmented generation (RAG) system for **equipment maintenance on a production line**.
 A technician describes a fault in English or German; the system finds similar past incidents and manual
