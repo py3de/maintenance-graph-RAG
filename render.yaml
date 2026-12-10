@@ -1,21 +1,45 @@
-# Render Blueprint: the public demo of the API (free instance).
-# Render → New → Blueprint → pick this repository. It builds the Dockerfile and deploys on every push to main.
+# Render Blueprint: the public live demo (two free web services in Frankfurt).
+# Render → New → Blueprint → this repository. Both services build the Dockerfile and redeploy after the
+# GitHub checks on main pass.
+#
+# Secrets are NOT in this file. Set them once in the Render dashboard → maintenance-graph-rag → Environment:
+#   API_KEYS        e.g. public-demo-reviewer:reviewer:demo reviewer,<long random key>:reviewer:panel:llm
+#                   (a key ending in :llm gets the real Gemini agent; give it only to your audience)
+#   GEMINI_API_KEY  your Gemini key (used only for :llm keys; visitors always get the scripted agent)
 services:
   - type: web
-    name: maintenance-graph-rag
+    name: maintenance-graph-rag            # the API: /docs, /v1/..., dashboard at /
     runtime: docker
     plan: free
     region: frankfurt
     branch: main
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
-    autoDeployTrigger: checksPass   # deploy only after the GitHub checks pass
+    autoDeployTrigger: checksPass          # deploy only after the GitHub checks pass
     envVars:
-      - key: DEMO_MODE            # visitors need no key; scripted agent; sandbox tickets
+      - key: DEMO_MODE                     # visitors need no key; scripted agent; sandbox tickets
         value: "1"
-      - key: API_KEYS             # PUBLIC demo reviewer key, shown in the README; protects nothing real
-        value: "public-demo-reviewer:reviewer:demo reviewer"
-      - key: FORWARDED_ALLOW_IPS  # trust Render's proxy so rate limits count per visitor
+      - key: API_KEYS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LLM_RATE_LIMIT_PER_MINUTE     # real-LLM runs per key and minute; more fall back to scripted
+        value: "3"
+      - key: FORWARDED_ALLOW_IPS           # trust Render's proxy so rate limits count per visitor
         value: "*"
       - key: TRACING
         value: local
+
+  - type: web
+    name: maintenance-graph-rag-app        # the Streamlit app, a client of the API above
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerCommand: sh -c "exec streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false --client.toolbarMode viewer"
+    healthCheckPath: /_stcore/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: API_URL                       # free services cannot use Render's private network
+        value: https://maintenance-graph-rag.onrender.com

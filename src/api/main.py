@@ -13,6 +13,8 @@ Agent LLM: AGENT_LLM (gemini | anthropic | openai | ollama | scripted), default 
 Public demo: DEMO_MODE=1 lets visitors without a key act as technicians (rate-limited per IP address),
 uses the scripted agent (no LLM key is used, so no cost or quota) unless DEMO_ALLOW_LLM=1, keeps tickets
 in a temporary sandbox, and serves the dashboard at /. Reviewer actions still need a reviewer key.
+Keys marked llm (key:role:name:llm) get the real LLM agent in the demo (needs GEMINI_API_KEY or AGENT_LLM);
+if its quota runs out, the run falls back to the scripted agent and says so.
 """
 from __future__ import annotations
 
@@ -43,6 +45,7 @@ class Caller(BaseModel):
     name: str
     role: Literal["technician", "reviewer"]
     key_id: str
+    llm: bool = False  # demo mode: this key may use the real LLM agent
 
 
 def parse_keys(spec: str) -> dict[str, Caller]:
@@ -62,7 +65,10 @@ def parse_keys(spec: str) -> dict[str, Caller]:
         if key in keys:
             raise ValueError(f"{where}: same key as an earlier entry")
         name = parts[2] if len(parts) > 2 and parts[2] else f"{role}-{i + 1}"
-        keys[key] = Caller(name=name, role=role, key_id=f"k{i + 1}")
+        flags = {p.lower() for p in parts[3:] if p}
+        if flags - {"llm"}:
+            raise ValueError(f"{where}: unknown option {sorted(flags - {'llm'})}; the only option is llm")
+        keys[key] = Caller(name=name, role=role, key_id=f"k{i + 1}", llm="llm" in flags)
     return keys
 
 
@@ -122,7 +128,7 @@ class Service:
 
     def __init__(self, rag=None, llm=None, sensors=None, keys: dict[str, Caller] | None = None,
                  rate_per_min: int | None = None, agent_rate_per_min: int | None = None, max_runs: int = 500,
-                 demo: bool | None = None):
+                 demo: bool | None = None, demo_llm=None):
         from ..agents.graph import DiagnosisAgent, TicketStore
         from ..agents.llm import make_chat
         from ..agents.sensors import SensorDB
@@ -137,8 +143,10 @@ class Service:
         self.keys = keys if keys is not None else parse_keys(os.getenv("API_KEYS", ""))
         self.rag = rag or MaintenanceRAG(preset=os.getenv("RAG_PRESET") or None)
         provider = os.getenv("AGENT_LLM") or ("gemini" if os.getenv("GEMINI_API_KEY") else "scripted")
+        real_provider = provider if provider != "scripted" else None
         if self.demo and os.getenv("DEMO_ALLOW_LLM", "").lower() not in ("1", "true", "yes"):
             provider = "scripted"  # a public page must never spend the owner's LLM quota
+            os.environ["LLM_PROVIDER"] = "none"  # /v1/ask answers extractively for everyone in the demo
         self.llm = llm or make_chat(provider, os.getenv("AGENT_MODEL") or None)
         self.sensors = sensors or SensorDB()
         root = Path(__file__).resolve().parent.parent.parent
@@ -146,8 +154,23 @@ class Service:
                            else root / "data" / "tickets_out.jsonl")
         self.tickets = TicketStore(Path(os.getenv("TICKETS_FILE", str(default_tickets))))
         audit = os.getenv("AUDIT_FILE", str(root / "data" / "agent_audit.jsonl"))
+        audit_path = Path(audit) if audit != "off" else None
         self.agent = DiagnosisAgent(self.llm, Toolbox(self.rag, self.sensors), tickets=self.tickets,
-                                    audit_path=Path(audit) if audit != "off" else None)
+                                    audit_path=audit_path)
+        # Demo mode: a second agent with the real LLM, only for keys marked llm. It has its own sensor
+        # connection and lock, so a slow LLM run never blocks visitors on the scripted agent.
+        self.llm_agent = None
+        self.llm_error = None
+        if self.demo and self.llm.name == "scripted" and (demo_llm is not None or real_provider):
+            try:
+                chat = demo_llm or make_chat(real_provider, os.getenv("AGENT_MODEL") or None)
+                self.llm_agent = DiagnosisAgent(chat, Toolbox(self.rag, SensorDB() if sensors is None else sensors),
+                                                tickets=self.tickets, audit_path=audit_path)
+            except Exception as exc:  # the demo still works without it
+                self.llm_error = f"{type(exc).__name__}: {str(exc)[:200]}"
+        self.llm_lock = threading.Lock()
+        self.llm_limit = RateLimiter(int(os.getenv("LLM_RATE_LIMIT_PER_MINUTE", "3")))
+        self.run_agents: dict[str, object] = {}  # thread_id -> the agent that ran it (resume needs the same one)
         self.limit = RateLimiter(rate_per_min or int(os.getenv("RATE_LIMIT_PER_MINUTE", "30" if self.demo else "60")))
         self.agent_limit = RateLimiter(agent_rate_per_min or int(os.getenv("AGENT_RATE_LIMIT_PER_MINUTE",
                                                                            "5" if self.demo else "10")))
@@ -157,11 +180,20 @@ class Service:
         self.started = datetime.now().isoformat(timespec="seconds")
         self.load_ms = round((time.perf_counter() - t0) * 1000)
 
-    def remember(self, run: dict) -> None:
+    def remember(self, run: dict, agent=None) -> None:
         self.runs[run["thread_id"]] = run
         self.runs.move_to_end(run["thread_id"])
+        if agent is not None:
+            self.run_agents[run["thread_id"]] = agent
         while len(self.runs) > self.max_runs:
-            self.runs.popitem(last=False)
+            old, _ = self.runs.popitem(last=False)
+            self.run_agents.pop(old, None)
+
+    def agent_for(self, caller: Caller):
+        """(agent, lock) for this caller: the real-LLM agent for llm keys in the demo, else the default one."""
+        if self.llm_agent is not None and caller.llm:
+            return self.llm_agent, self.llm_lock
+        return self.agent, self.agent_lock
 
 
 def _run_view(state: dict, question: str, caller: Caller, previous: dict | None = None) -> dict:
@@ -243,7 +275,9 @@ def create_app(service: Service | None = None) -> FastAPI:
     def ready(s: Service = Depends(svc)):
         return {"ready": True, "documents": len(s.rag.docs), "retrieval": s.rag.describe(),
                 "methods": sorted(s.rag.retrievers), "agent_llm": s.llm.name, "machine_data": s.sensors.source,
-                "tracing": tracing.backend(), "started": s.started, "load_ms": s.load_ms, "demo": s.demo}
+                "tracing": tracing.backend(), "started": s.started, "load_ms": s.load_ms, "demo": s.demo,
+                "demo_llm": s.llm_agent.llm.name if s.llm_agent else None,
+                **({"demo_llm_error": s.llm_error} if s.llm_error else {})}
 
     # ------------------------------------------------------------------ technician
     def _method(s: Service, m: str) -> str:
@@ -285,13 +319,30 @@ def create_app(service: Service | None = None) -> FastAPI:
         wait = s.agent_limit.check(c.key_id)
         if wait is not None:
             raise HTTPException(429, "agent rate limit exceeded", headers={"Retry-After": str(int(wait) + 1)})
+        agent, lock = s.agent_for(c)
+        note = None
+        if agent is s.llm_agent and s.llm_limit.check(c.key_id) is not None:
+            agent, lock, note = s.agent, s.agent_lock, "LLM limit of the demo reached for this minute; answered by the scripted agent"
         try:
-            with s.agent_lock:
-                state = s.agent.start(body.question)
+            with lock:
+                state = agent.start(body.question)
         except QuotaExhausted:
-            raise HTTPException(503, "LLM daily quota used up", headers={"Retry-After": "3600"})
+            if agent is not s.llm_agent:
+                raise HTTPException(503, "LLM daily quota used up", headers={"Retry-After": "3600"})
+            agent, note = s.agent, "LLM daily quota used up; answered by the scripted agent"
+            with s.agent_lock:
+                state = agent.start(body.question)
+        except Exception as exc:
+            if agent is not s.llm_agent:
+                raise
+            agent, note = s.agent, f"LLM unavailable ({type(exc).__name__}); answered by the scripted agent"
+            with s.agent_lock:
+                state = agent.start(body.question)
         run = _run_view(state, body.question, c)
-        s.remember(run)
+        run["engine"] = agent.llm.name
+        if note:
+            run["engine_note"] = note
+        s.remember(run, agent)
         return run
 
     @app.get("/v1/agent/runs/{thread_id}", tags=["agent"])
@@ -313,8 +364,9 @@ def create_app(service: Service | None = None) -> FastAPI:
         if run["status"] != "waiting_for_approval":
             raise HTTPException(409, f"run is {run['status']}, not waiting for approval")
         edits = body.edits.model_dump(exclude_none=True)
-        with s.agent_lock:
-            state = s.agent.resume(thread_id, {"decision": body.decision, "edits": edits, "by": c.name})
+        agent = s.run_agents.get(thread_id, s.agent)
+        with (s.llm_lock if agent is s.llm_agent else s.agent_lock):
+            state = agent.resume(thread_id, {"decision": body.decision, "edits": edits, "by": c.name})
         run = _run_view(state, run["question"], c, run)
         run["decided_by"] = c.name
         s.remember(run)

@@ -151,7 +151,8 @@ if view == "Agent":
     api_url = os.getenv("API_URL")
     if api_url:  # the app is a client of the API service (docker compose)
         api_key = st.sidebar.text_input("Your API key", os.getenv("API_KEY", ""), type="password",
-                                        help="A technician key can run the agent; approving needs a reviewer key.")
+                                        help="A technician key can run the agent; approving needs a reviewer key. "
+                                             "In the public demo you can leave it empty; a demo key unlocks the real LLM.")
     else:
         provider = st.sidebar.selectbox("Agent LLM", options, index=options.index(default))
         use_sensors = st.sidebar.checkbox("Machine-data tools", value=acfg.get("sensors", True))
@@ -165,15 +166,20 @@ if view == "Agent":
     if api_url:
         from src.api.client import APIError, RemoteAgent
 
-        if not api_key.strip():
-            st.info("Enter your API key in the sidebar: a technician key runs the agent, a reviewer key can also "
-                    "approve tickets. Keys are set in API_KEYS in the .env file.")
-            st.stop()
         try:
-            agent = RemoteAgent(api_url, api_key)
+            agent = RemoteAgent(api_url, api_key.strip())
         except Exception as exc:
             st.error(f"API at {api_url} not reachable: {exc}")
             st.stop()
+        if not api_key.strip() and not agent.info.get("demo"):
+            st.info("Enter your API key in the sidebar: a technician key runs the agent, a reviewer key can also "
+                    "approve tickets. Keys are set in API_KEYS in the .env file.")
+            st.stop()
+        if agent.info.get("demo"):
+            st.info("Public demo: without a key you are a visitor and the agent is the scripted stand-in. "
+                    + (f"A demo key from the owner switches it to the real LLM ({agent.info['demo_llm']}) "
+                       "and lets you approve tickets." if agent.info.get("demo_llm") else
+                       "Approving tickets needs a reviewer key."))
     else:
         if provider != "scripted" and not has_key and provider != "ollama":
             st.warning("No API key found. Put GEMINI_API_KEY=... in a .env file in the project folder, or choose 'scripted'.")
@@ -183,7 +189,7 @@ if view == "Agent":
             st.error(f"Could not start the {provider} model: {exc}")
             st.stop()
     APIErr = APIError if api_url else RuntimeError
-    st.caption(f"Model: {agent.llm.name} · tools: {', '.join(t['name'] for t in agent.tools.specs)}") 
+    st.caption(f"Model: {agent.llm.name} · tools: {', '.join(t['name'] for t in agent.tools.specs)}")
     db_hint = SensorDB().failures("ST40", limit=2)
     example = f"ST40 stopped with a machine failure on {db_hint[1]['ts']}. What is the most likely cause?" if len(db_hint) > 1 else ""
     q = st.text_input("Question", example)
@@ -204,7 +210,10 @@ if view == "Agent":
         st.write(r.get("answer", ""))
         if r.get("evidence"):
             st.markdown("**Evidence**\n" + "\n".join(f"- {e}" for e in r["evidence"]))
-        st.caption(f"{r.get('steps')} model steps · {r.get('tool_calls')} tool calls")
+        st.caption(f"{r.get('steps')} model steps · {r.get('tool_calls')} tool calls"
+                   + (f" · answered by **{s['engine']}**" if s.get("engine") else ""))
+        if s.get("engine_note"):
+            st.warning(s["engine_note"])
         with st.expander("Audit trail: every step the agent took", expanded=False):
             for e in s["audit"]:
                 if e["type"] == "tool":
@@ -231,7 +240,7 @@ if view == "Agent":
                 st.error(f"API: {exc}")
         elif s.get("decision"):
             (st.success if s["decision"] == "approve" else st.info)(
-                f"Ticket {s['ticket']['id']} " + ("saved to data/tickets_out.jsonl." if s["decision"] == "approve" else "discarded."))
+                f"Ticket {s['ticket']['id']} " + (("saved by the API." if api_url else "saved to data/tickets_out.jsonl.") if s["decision"] == "approve" else "discarded."))
     try:
         saved = agent.tickets() if api_url else TicketStore().all()
     except APIErr as exc:
