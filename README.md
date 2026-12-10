@@ -2,7 +2,13 @@
 
 ![CI](https://github.com/py3de/maintenance-graph-RAG/actions/workflows/ci.yml/badge.svg)
 
-**Live demo:** [dashboard on Hugging Face](https://huggingface.co/spaces/labelHugg23/maintenance-graph-RAG) · [app with the agent](https://maintenance-graph-rag-app.onrender.com) · [API with interactive docs on Render](https://maintenance-graph-rag.onrender.com/docs) (no key needed; the API wakes up in about a minute after a quiet period)
+<p align="center">
+  <a href="https://maintenance-graph-rag-app.onrender.com"><img alt="Open the app with the agent" src="https://img.shields.io/badge/Live_app-Diagnosis_agent-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white"></a>
+  <a href="https://huggingface.co/spaces/labelHugg23/maintenance-graph-RAG"><img alt="Open the dashboard on Hugging Face" src="https://img.shields.io/badge/Dashboard-Hugging_Face-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black"></a>
+  <a href="https://maintenance-graph-rag.onrender.com/docs"><img alt="Try the API" src="https://img.shields.io/badge/REST_API-Interactive_docs-009688?style=for-the-badge&logo=fastapi&logoColor=white"></a>
+</p>
+
+<p align="center"><sub>No sign-up or key needed. The app and API run on a free server and may take about a minute to wake up.</sub></p>
 
 A working retrieval-augmented generation (RAG) system for **equipment maintenance on a production line**.
 A technician describes a fault in English or German; the system finds similar past incidents and manual
