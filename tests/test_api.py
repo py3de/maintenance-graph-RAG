@@ -120,15 +120,35 @@ def test_keys_tolerate_spaces_case_and_quotes_and_errors_hide_the_key():
     assert "entry 2" in str(e.value) and "5 characters" in str(e.value) and "short" not in str(e.value).split(":")[-1]
 
 
-@pytest.fixture()
-def demo_client(rag, db, tmp_path, monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "must-not-be-used")
+class FakeGemini(ScriptedChat):
+    """Stands in for the real LLM: same answers as the scripted agent, but a different name."""
+    name = "gemini:fake"
+
+
+class QuotaGemini(ScriptedChat):
+    name = "gemini:fake"
+
+    def chat(self, *a, **k):
+        from src.agents.llm import QuotaExhausted
+        raise QuotaExhausted("per day")
+
+
+def make_demo(rag, db, tmp_path, monkeypatch, demo_llm=None, rate=3):
+    monkeypatch.setenv("GEMINI_API_KEY", "")  # tests never reach a real LLM
     monkeypatch.delenv("AGENT_LLM", raising=False)
     monkeypatch.setenv("TICKETS_FILE", str(tmp_path / "demo_tickets.jsonl"))
-    svc = Service(rag=rag, sensors=db, keys=parse_keys("public-demo-reviewer:reviewer:demo reviewer"),
-                  rate_per_min=3, agent_rate_per_min=1000, demo=True)
+    svc = Service(rag=rag, sensors=db, rate_per_min=rate, agent_rate_per_min=1000, demo=True, demo_llm=demo_llm,
+                  keys=parse_keys("public-demo-reviewer:reviewer:demo reviewer,"
+                                  "private-llm-key-1:reviewer:panel:llm"))
     svc.agent.audit_path = None
-    with TestClient(create_app(svc)) as c:
+    if svc.llm_agent:
+        svc.llm_agent.audit_path = None
+    return svc
+
+
+@pytest.fixture()
+def demo_client(rag, db, tmp_path, monkeypatch):
+    with TestClient(create_app(make_demo(rag, db, tmp_path, monkeypatch))) as c:
         yield c
 
 
@@ -155,3 +175,39 @@ def test_home_serves_the_dashboard(client):
     assert r.status_code in (200, 307)
     if r.status_code == 200:
         assert "text/html" in r.headers["content-type"]
+
+
+def test_llm_key_gets_the_real_agent_visitors_get_scripted(rag, db, tmp_path, monkeypatch):
+    svc = make_demo(rag, db, tmp_path, monkeypatch, demo_llm=FakeGemini(), rate=1000)
+    with TestClient(create_app(svc)) as c:
+        assert c.get("/ready").json()["demo_llm"] == "gemini:fake"
+        visitor = c.post("/v1/agent/runs", json={"question": stop_question(db)}).json()
+        assert visitor["engine"] == "scripted"
+        panel = c.post("/v1/agent/runs", json={"question": stop_question(db)},
+                       headers={"X-API-Key": "private-llm-key-1"}).json()
+        assert panel["engine"] == "gemini:fake" and "engine_note" not in panel
+        r = c.post(f"/v1/agent/runs/{panel['thread_id']}/decision", json={"decision": "approve"},
+                   headers={"X-API-Key": "private-llm-key-1"})
+        assert r.status_code == 200 and r.json()["status"] == "approved"      # resumed on the same LLM agent
+        reviewer_without_llm = c.post("/v1/agent/runs", json={"question": stop_question(db)},
+                                      headers={"X-API-Key": "public-demo-reviewer"}).json()
+        assert reviewer_without_llm["engine"] == "scripted"
+
+
+def test_used_up_llm_quota_falls_back_to_scripted(rag, db, tmp_path, monkeypatch):
+    svc = make_demo(rag, db, tmp_path, monkeypatch, demo_llm=QuotaGemini(), rate=1000)
+    with TestClient(create_app(svc)) as c:
+        r = c.post("/v1/agent/runs", json={"question": stop_question(db)}, headers={"X-API-Key": "private-llm-key-1"})
+        assert r.status_code == 201
+        assert r.json()["engine"] == "scripted" and "quota" in r.json()["engine_note"]
+        assert r.json()["status"] == "waiting_for_approval"
+        tid = r.json()["thread_id"]
+        ok = c.post(f"/v1/agent/runs/{tid}/decision", json={"decision": "reject"}, headers={"X-API-Key": "private-llm-key-1"})
+        assert ok.json()["status"] == "rejected"
+
+
+def test_llm_option_in_keys():
+    keys = parse_keys("tech-key-123:technician:anna:llm,review-key-456:reviewer")
+    assert [c.llm for c in keys.values()] == [True, False]
+    with pytest.raises(ValueError):
+        parse_keys("tech-key-123:technician:anna:admin")

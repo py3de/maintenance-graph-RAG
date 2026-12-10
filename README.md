@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/py3de/maintenance-graph-RAG/actions/workflows/ci.yml/badge.svg)
 
-**Live demo:** [dashboard on Hugging Face](https://huggingface.co/spaces/labelHugg23/maintenance-graph-RAG) · [API with interactive docs on Render](https://maintenance-graph-rag.onrender.com/docs) (no key needed; the API wakes up in about a minute after a quiet period)
+**Live demo:** [dashboard on Hugging Face](https://huggingface.co/spaces/labelHugg23/maintenance-graph-RAG) · [app with the agent](https://maintenance-graph-rag-app.onrender.com) · [API with interactive docs on Render](https://maintenance-graph-rag.onrender.com/docs) (no key needed; the API wakes up in about a minute after a quiet period)
 
 A working retrieval-augmented generation (RAG) system for **equipment maintenance on a production line**.
 A technician describes a fault in English or German; the system finds similar past incidents and manual
@@ -260,19 +260,24 @@ Without Docker: `uvicorn src.api.main:app --port 8000` (API_KEYS must be set).
 | What | Where | Cost |
 |---|---|---|
 | Dashboard (search and knowledge graph run in the browser) | Hugging Face Static Space: [huggingface.co/spaces/labelHugg23/maintenance-graph-RAG](https://huggingface.co/spaces/labelHugg23/maintenance-graph-RAG) | free, always on |
-| Live API with interactive docs, agent and roles | Render: [maintenance-graph-rag.onrender.com/docs](https://maintenance-graph-rag.onrender.com/docs) | free; sleeps after 15 min without visitors, the first request then takes about a minute |
+| App with the agent (Streamlit, a client of the API) | Render: [maintenance-graph-rag-app.onrender.com](https://maintenance-graph-rag-app.onrender.com) | free; sleeps after 15 min without visitors |
+| Live API with interactive docs | Render: [maintenance-graph-rag.onrender.com/docs](https://maintenance-graph-rag.onrender.com/docs) | free; sleeps after 15 min without visitors |
 
-The demo runs with `DEMO_MODE=1`: visitors need no key and act as technicians (30 requests and 5 agent runs per
-minute each), the agent is the scripted stand-in so no LLM key is ever used, and tickets live in a temporary sandbox.
-Approving needs the **public demo reviewer key** `public-demo-reviewer`; it protects nothing real.
+The API runs with `DEMO_MODE=1`:
+- **Visitors need no key.** They act as technicians (30 requests and 5 agent runs per minute each) and get the
+  **scripted agent**, so the public page never uses an LLM key. Tickets live in a temporary sandbox.
+- **Demo keys unlock the real LLM.** A key marked `llm` in `API_KEYS` (`key:role:name:llm`) gets the **Gemini
+  agent**, at most 3 runs per minute. If Gemini's quota runs out, the run is answered by the scripted agent and
+  says so (`engine_note`), so a live demo never stops on an error. Each run reports its `engine`.
+- **Approving needs a reviewer key.**
 
-Set-up (once):
-- **Dashboard:** `.github/workflows/hf-space.yml` publishes `dashboard.html` to the Space on every push to `main`
-  that changes it. It needs a Hugging Face access token with *write* access as the GitHub secret `HF_TOKEN` and the
-  Space name as the GitHub variable `HF_SPACE_ID` (here `labelHugg23/maintenance-graph-RAG`); it creates the Space if
-  needed. Manually: `HF_TOKEN=... python scripts/publish_hf_space.py --space labelHugg23/maintenance-graph-RAG`.
-- **API:** Render → *New → Blueprint* → this repository (`render.yaml` builds the Dockerfile and redeploys after
-  the checks on `main` pass).
+Set-up (once): Render → *New → Blueprint* → this repository (`render.yaml` builds both services and redeploys
+after the checks on `main` pass). Then, in the Render dashboard → *maintenance-graph-rag → Environment*, set the
+secrets `API_KEYS` and `GEMINI_API_KEY`; they are never in the repository.
+
+**Before a live demo:** set the GitHub repository variable `KEEP_AWAKE_UNTIL` to the end of the demo (UTC, e.g.
+`2026-12-12T18:00`). `.github/workflows/keep-awake.yml` then pings both services every 10 minutes until that time.
+Render's free tier has 750 instance hours per workspace and month, so keep the window short.
 
 ## Run it
 
@@ -347,7 +352,8 @@ src/llm.py                prompt, providers (Gemini, Claude, OpenAI, Ollama), ex
 src/api/                  FastAPI service (keys, roles, rate limits) and the HTTP client the app uses
 src/tracing.py            spans for requests, model and tool calls → Langfuse or data/traces.jsonl
 Dockerfile, docker-compose.yml   container image and the full stack
-render.yaml               public demo of the API on Render (free)
+render.yaml               public demo on Render (free): the API and the Streamlit app
+.github/workflows/keep-awake.yml   keeps the demo awake during a set time window
 scripts/publish_hf_space.py      publishes the dashboard to a Hugging Face Static Space
 src/pipeline.py           MaintenanceRAG: load → index → retrieve → answer
 eval/                     labelled queries, evaluate.py (quality gate), ablation.py, baseline.json

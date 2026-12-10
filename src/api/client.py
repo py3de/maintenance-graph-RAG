@@ -12,10 +12,12 @@ class APIError(RuntimeError):
 
 class RemoteAgent:
     def __init__(self, base_url: str, api_key: str, timeout: float = 600):
-        self.http = httpx.Client(base_url=base_url.rstrip("/"), headers={"X-API-Key": api_key}, timeout=timeout)
+        headers = {"X-API-Key": api_key} if api_key else {}  # no key = visitor in the public demo
+        self.http = httpx.Client(base_url=base_url.rstrip("/"), headers=headers, timeout=timeout)
         info = self._call("GET", "/ready")
         self.info = info
-        self.llm = SimpleNamespace(name=f"{info['agent_llm']} via API {base_url}")
+        engines = info["agent_llm"] + (f" (visitors), {info['demo_llm']} (demo keys)" if info.get("demo_llm") else "")
+        self.llm = SimpleNamespace(name=f"{engines} via API {base_url}")
         self.tools = SimpleNamespace(specs=[{"name": "API"}])
 
     def _call(self, method: str, path: str, **kw) -> dict:
@@ -34,7 +36,8 @@ class RemoteAgent:
         status = run["status"]
         return {"thread_id": run["thread_id"], "result": run["result"], "ticket": run.get("ticket"),
                 "audit": run.get("audit", []), "waiting_for_approval": status == "waiting_for_approval",
-                "decision": {"approved": "approve", "rejected": "reject"}.get(status)}
+                "decision": {"approved": "approve", "rejected": "reject"}.get(status),
+                "engine": run.get("engine"), "engine_note": run.get("engine_note")}
 
     def start(self, question: str) -> dict:
         return self._state(self._call("POST", "/v1/agent/runs", json={"question": question}))
